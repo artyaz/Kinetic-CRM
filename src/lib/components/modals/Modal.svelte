@@ -34,6 +34,20 @@
 
   let modalEl: HTMLDivElement | null = $state(null);
 
+  /**
+   * Query selector for focusable elements inside the modal.
+   * Note: `:not([tabindex="-1"])` is applied to EACH branch via the
+   * comma-separated selector — the previous form only filtered the last
+   * `[tabindex]` branch. Also filters out disabled and hidden elements.
+   */
+  const FOCUSABLE_SELECTOR =
+    'button:not([disabled]):not([tabindex="-1"]), ' +
+    'a[href]:not([tabindex="-1"]), ' +
+    'input:not([disabled]):not([tabindex="-1"]), ' +
+    'select:not([disabled]):not([tabindex="-1"]), ' +
+    'textarea:not([disabled]):not([tabindex="-1"]), ' +
+    '[tabindex]:not([tabindex="-1"]):not([disabled])';
+
   function handleClose() {
     if (!closeable) return;
     open = false;
@@ -44,11 +58,14 @@
     if (e.key === 'Escape' && closeable) {
       e.preventDefault();
       handleClose();
+      return;
     }
-    // Focus trap
+    // Focus trap — cycle Tab within the modal
     if (e.key === 'Tab' && modalEl) {
-      const focusable = modalEl.querySelectorAll<HTMLElement>(
-        'button, a, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      const focusable = Array.from(
+        modalEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      ).filter(
+        (el) => el.offsetParent !== null || el === document.activeElement,
       );
       if (focusable.length === 0) return;
       const first = focusable[0];
@@ -64,16 +81,20 @@
     }
   }
 
+  // Lock body scroll while open and ALWAYS restore on unmount.
+  // Returning the cleanup function from $effect guarantees restoration
+  // even if the component unmounts while `open` is still true.
   $effect(() => {
-    if (open) {
-      document.body.style.overflow = 'hidden';
-      // Focus first focusable on next tick
-      queueMicrotask(() => {
-        modalEl?.querySelector<HTMLElement>('button, a, input')?.focus();
-      });
-    } else {
-      document.body.style.overflow = '';
-    }
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    // Focus first focusable on next tick
+    queueMicrotask(() => {
+      modalEl?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus();
+    });
+    return () => {
+      document.body.style.overflow = prev;
+    };
   });
 </script>
 

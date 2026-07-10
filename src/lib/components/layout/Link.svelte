@@ -21,10 +21,13 @@
     title?: string;
     draggable?: boolean;
     role?: string;
+    tabindex?: number;
+    ariaLabel?: string;
     'data-dragging'?: string | boolean;
     onclick?: (e: MouseEvent) => void;
     ondragstart?: (e: DragEvent) => void;
     ondragend?: (e: DragEvent) => void;
+    onkeydown?: (e: KeyboardEvent) => void;
   }
 
   let {
@@ -36,10 +39,13 @@
     title,
     draggable,
     role,
+    tabindex,
+    ariaLabel,
     'data-dragging': dataDragging,
     onclick,
     ondragstart,
     ondragend,
+    onkeydown,
   }: Props = $props();
 
   const isActive = $derived(
@@ -67,12 +73,15 @@
   {title}
   {draggable}
   {role}
+  {tabindex}
+  aria-label={ariaLabel}
   data-dragging={dataDragging}
   class={`${className} ${isActive ? activeClassName : ''}`.trim()}
   onclick={handleClick}
   onmouseenter={handleMouseEnter}
   {ondragstart}
   {ondragend}
+  {onkeydown}
 >
   {@render children()}
 </a>

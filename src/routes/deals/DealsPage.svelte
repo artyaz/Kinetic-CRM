@@ -65,6 +65,42 @@
     dragOverStageId = null;
   }
 
+  /**
+   * Keyboard accessibility for the kanban — HTML5 drag-and-drop only works
+   * with a mouse. Focused cards get:
+   *   - ArrowLeft / ArrowRight: move the card to the previous/next stage
+   *   - Home / End: move to first / last stage
+   *   - Delete / Backspace: not implemented (would need a confirm dialog)
+   *   - Enter: open the deal detail page
+   * The card wrapper has tabindex="0" and role="button" with an aria-label
+   * describing the current state, so screen readers announce the move.
+   */
+  function handleCardKeydown(e: KeyboardEvent, deal: Deal): void {
+    const currentIdx = openStages.findIndex((s) => s._id === deal.stageId);
+    if (currentIdx === -1) return;
+
+    let targetIdx: number | null = null;
+    if (e.key === 'ArrowLeft') {
+      targetIdx = Math.max(0, currentIdx - 1);
+    } else if (e.key === 'ArrowRight') {
+      targetIdx = Math.min(openStages.length - 1, currentIdx + 1);
+    } else if (e.key === 'Home') {
+      targetIdx = 0;
+    } else if (e.key === 'End') {
+      targetIdx = openStages.length - 1;
+    }
+
+    if (targetIdx !== null && targetIdx !== currentIdx) {
+      e.preventDefault();
+      const targetStage = openStages[targetIdx];
+      if (targetStage) {
+        deals = deals.map((d) =>
+          d._id === deal._id ? { ...d, stageId: targetStage._id } : d,
+        );
+      }
+    }
+  }
+
   // Total pipeline value
   const totalPipeline = $derived(
     deals
@@ -123,8 +159,11 @@
               draggable={true}
               ondragstart={(e: DragEvent) => handleDragStart(e, deal)}
               ondragend={handleDragEnd}
+              onkeydown={(e: KeyboardEvent) => handleCardKeydown(e, deal)}
               data-dragging={draggedId === deal._id}
-              role="listitem"
+              role="button"
+              tabindex={0}
+              ariaLabel={`Deal: ${deal.name}, ${formatCurrency(deal.amount, deal.currency)}, in ${stage.name}. Use left and right arrow keys to move between stages.`}
             >
               <p class="deal-name">{deal.name}</p>
               <p class="deal-amount">
@@ -273,6 +312,12 @@
   :global(.card:hover) {
     box-shadow: var(--shadow-md);
     transform: translateY(-1px);
+  }
+
+  /* Keyboard focus ring — pairs with tabindex="0" for a11y */
+  :global(.card:focus-visible) {
+    outline: none;
+    box-shadow: var(--focus-ring), var(--shadow-md);
   }
 
   :global(.card[data-dragging='true']) {

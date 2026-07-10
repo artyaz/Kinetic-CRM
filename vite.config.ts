@@ -57,7 +57,11 @@ export default defineConfig(({ mode }) => {
       // vitest config (inline for simplicity)
       environment: 'jsdom',
       globals: true,
-      include: ['src/**/*.{test,spec}.{js,ts}', 'convex/**/*.{test,spec}.ts'],
+      include: [
+        'src/**/*.{test,spec}.{js,ts}',
+        'convex/**/*.{test,spec}.ts',
+        'tests/**/*.{test,spec}.ts',
+      ],
       setupFiles: ['./tests/setup.ts'],
       coverage: {
         provider: 'v8',

@@ -139,9 +139,12 @@ for (const r of rows) {
   );
 }
 console.log('-'.repeat(104));
+const totalPct = ((totalGz / totalBudget) * 100).toFixed(0);
+const totalOk = totalGz <= totalBudget;
+if (!totalOk) failed = true;
 console.log(
   `Total gzipped: ${formatBytes(totalGz)} / ${formatBytes(totalBudget)} ` +
-    `(${((totalGz / totalBudget) * 100).toFixed(0)}%)`,
+    `(${totalPct}%) ${totalOk ? '✓' : '✖ OVER'}`,
 );
 console.log(
   `Shell: ${formatBytes(shellBudget)} | Vendor: ${formatBytes(vendorBudget)} | Route: ${formatBytes(routeBudget)}`,
@@ -149,7 +152,8 @@ console.log(
 
 if (failed) {
   console.error(
-    '\n✖ Bundle size check FAILED — at least one chunk exceeds its budget.',
+    '\n✖ Bundle size check FAILED — at least one chunk exceeds its budget' +
+      ' or the total first-paint budget was exceeded.',
   );
   console.error(
     '  Options: reduce deps, code-split further, lazy-load heavy components,',
@@ -157,5 +161,5 @@ if (failed) {
   console.error('  or update scripts/budget.json if the budget genuinely changed.');
   process.exit(1);
 } else {
-  console.log('\n✓ All chunks within budget.');
+  console.log('\n✓ All chunks within budget, total first-paint within budget.');
 }

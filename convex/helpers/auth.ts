@@ -125,7 +125,12 @@ export function buildSearchText(parts: (string | undefined | null)[]): string {
   return parts.filter(Boolean).join(' ').toLowerCase();
 }
 
-class Unauthorized extends Error {
+/**
+ * Error thrown when a caller is not authenticated or lacks permission.
+ * Exported so callers and tests can use `instanceof Unauthorized` for
+ * precise error handling instead of fragile string matching.
+ */
+export class Unauthorized extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'Unauthorized';
