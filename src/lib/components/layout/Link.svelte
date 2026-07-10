@@ -4,6 +4,9 @@
    * Uses our custom router (no SvelteKit). Hover-prefetches on mouseover
    * for Linear-style "instant" navigation.
    *
+   * Passes through arbitrary HTML anchor attributes (draggable, role, etc.)
+   * so it can be used as a card / list item wrapper.
+   *
    * Source: research/03-linear-style-ux.md, research/07-svelte-vite-14kb.md
    */
   import { navigate, prefetch, router } from '$lib/router.svelte';
@@ -16,6 +19,12 @@
     activeClassName?: string;
     exact?: boolean;
     title?: string;
+    draggable?: boolean;
+    role?: string;
+    'data-dragging'?: string | boolean;
+    onclick?: (e: MouseEvent) => void;
+    ondragstart?: (e: DragEvent) => void;
+    ondragend?: (e: DragEvent) => void;
   }
 
   let {
@@ -25,6 +34,12 @@
     activeClassName = 'is-active',
     exact = false,
     title,
+    draggable,
+    role,
+    'data-dragging': dataDragging,
+    onclick,
+    ondragstart,
+    ondragend,
   }: Props = $props();
 
   const isActive = $derived(
@@ -34,6 +49,8 @@
   );
 
   function handleClick(e: MouseEvent) {
+    if (onclick) onclick(e);
+    if (e.defaultPrevented) return;
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
       return;
     e.preventDefault();
@@ -48,9 +65,14 @@
 <a
   {href}
   {title}
+  {draggable}
+  {role}
+  data-dragging={dataDragging}
   class={`${className} ${isActive ? activeClassName : ''}`.trim()}
   onclick={handleClick}
   onmouseenter={handleMouseEnter}
+  {ondragstart}
+  {ondragend}
 >
   {@render children()}
 </a>
