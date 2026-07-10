@@ -95,8 +95,12 @@
   // App shell state
   let sidebarCollapsed = $state(false);
 
-  // Reactive: load the route component whenever router.current changes
+  // Reactive: load the route component whenever router.current changes.
+  // Uses a per-navigation token so a stale (slow) loader cannot overwrite
+  // the component for a newer navigation — fixes the race condition where
+  // rapid nav would let an earlier promise clobber the current route.
   let lastPattern = '';
+  let loadToken = 0;
   $effect(() => {
     const match = router.current;
     if (!match || match.pattern === lastPattern) return;
@@ -108,13 +112,16 @@
       return;
     }
     isLoaded = false;
+    const myToken = ++loadToken;
     route
       .loader()
       .then((mod) => {
+        if (myToken !== loadToken) return; // a newer navigation won — discard
         routeComponent = mod.default;
         isLoaded = true;
       })
       .catch((err: unknown) => {
+        if (myToken !== loadToken) return; // a newer navigation won — discard
         routeError = err instanceof Error ? err : new Error(String(err));
         isLoaded = true;
       });

@@ -449,22 +449,51 @@ export const deals: Deal[] = [
 ];
 
 // Helper lookups
+
+/**
+ * Find a company by its ID in the mock dataset.
+ * @param id - The company's `_id` field (e.g. `"co_1"`).
+ * @returns The matching `Company`, or `undefined` if not found.
+ */
 export function getCompany(id: string): Company | undefined {
   return companies.find((c) => c._id === id);
 }
 
+/**
+ * Find a contact by its ID in the mock dataset.
+ * @param id - The contact's `_id` field (e.g. `"ct_1"`).
+ * @returns The matching `Contact`, or `undefined` if not found.
+ */
 export function getContact(id: string): Contact | undefined {
   return contacts.find((c) => c._id === id);
 }
 
+/**
+ * Find a deal by its ID in the mock dataset.
+ * @param id - The deal's `_id` field (e.g. `"dl_1"`).
+ * @returns The matching `Deal`, or `undefined` if not found.
+ */
 export function getDeal(id: string): Deal | undefined {
   return deals.find((d) => d._id === id);
 }
 
+/**
+ * Find a pipeline stage by its ID in the mock dataset.
+ * @param id - The stage's `_id` field (e.g. `"st_1"`).
+ * @returns The matching `Stage`, or `undefined` if not found.
+ */
 export function getStage(id: string): Stage | undefined {
   return stages.find((s) => s._id === id);
 }
 
+/**
+ * Format an amount stored as integer minor units (cents) as a currency
+ * string. Uses `Intl.NumberFormat` for locale-aware formatting.
+ *
+ * @param minorUnits - The amount in cents (e.g. `85000_00` → $85,000).
+ * @param currency - ISO 4217 currency code. Defaults to `"USD"`.
+ * @returns Formatted string like `"$85,000"` (no decimals).
+ */
 export function formatCurrency(minorUnits: number, currency = 'USD'): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
@@ -473,6 +502,13 @@ export function formatCurrency(minorUnits: number, currency = 'USD'): string {
   }).format(minorUnits / 100);
 }
 
+/**
+ * Format a timestamp as a human-readable relative time string
+ * (e.g. "just now", "3 days ago", "2 weeks ago").
+ *
+ * @param timestamp - Epoch milliseconds.
+ * @returns A short relative-time string.
+ */
 export function formatRelativeTime(timestamp: number): string {
   const diff = Date.now() - timestamp;
   const dayMs = 86_400_000;

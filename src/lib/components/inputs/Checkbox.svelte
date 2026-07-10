@@ -126,7 +126,9 @@
     border-color: var(--color-brand);
   }
 
-  .checkbox:focus-visible .box {
+  /* The <label> isn't focusable — the visually-hidden <input> is.
+   * Use :focus-within so the ring appears when the input receives focus. */
+  .checkbox:focus-within .box {
     box-shadow: var(--focus-ring);
   }
 

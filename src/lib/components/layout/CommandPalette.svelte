@@ -169,12 +169,16 @@
     selectedIdx = 0;
   });
 
-  // Focus input on open
+  // Focus input on open + body scroll lock + cleanup on unmount
   $effect(() => {
-    if (open) {
-      query = '';
-      queueMicrotask(() => inputEl?.focus());
-    }
+    if (!open) return;
+    query = '';
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    queueMicrotask(() => inputEl?.focus());
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
   });
 
   function handleKeydown(e: KeyboardEvent) {
@@ -182,7 +186,38 @@
       e.preventDefault();
       open = false;
       onclose();
-    } else if (e.key === 'ArrowDown') {
+      return;
+    }
+    // Focus trap — Tab cycles between the search input and the list.
+    // Without this, Tab moves focus to elements behind the overlay.
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      if (e.shiftKey) {
+        // Shift+Tab from input → last list item; from a list item → input
+        if (document.activeElement === inputEl && filtered.length > 0) {
+          const lastIdx = filtered.length - 1;
+          selectedIdx = lastIdx;
+          const el = listEl?.querySelector<HTMLElement>(
+            `[data-idx="${lastIdx}"]`,
+          );
+          el?.focus();
+        } else {
+          inputEl?.focus();
+        }
+      } else {
+        // Tab from input → first list item; from a list item → next or input
+        if (document.activeElement === inputEl && filtered.length > 0) {
+          selectedIdx = 0;
+          const el = listEl?.querySelector<HTMLElement>(`[data-idx="0"]`);
+          el?.focus();
+        } else if (document.activeElement !== inputEl) {
+          // From a list item, Tab goes back to input (single-cycle trap)
+          inputEl?.focus();
+        }
+      }
+      return;
+    }
+    if (e.key === 'ArrowDown') {
       e.preventDefault();
       selectedIdx = Math.min(selectedIdx + 1, filtered.length - 1);
       scrollSelectedIntoView();

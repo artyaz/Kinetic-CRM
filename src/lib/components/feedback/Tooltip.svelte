@@ -5,6 +5,7 @@
    * Delay 500ms (show), 100ms (hide).
    */
   import { fly } from 'svelte/transition';
+  import { onMount, onDestroy } from 'svelte';
 
   interface Props {
     content: string;
@@ -19,8 +20,22 @@
   let showTimer: ReturnType<typeof setTimeout> | null = null;
   let hideTimer: ReturnType<typeof setTimeout> | null = null;
 
+  function clearTimers() {
+    if (showTimer) {
+      clearTimeout(showTimer);
+      showTimer = null;
+    }
+    if (hideTimer) {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+  }
+
   function show() {
-    if (hideTimer) clearTimeout(hideTimer);
+    if (hideTimer) {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+    }
     if (showTimer) clearTimeout(showTimer);
     showTimer = setTimeout(() => {
       visible = true;
@@ -28,11 +43,23 @@
   }
 
   function hide() {
-    if (showTimer) clearTimeout(showTimer);
+    if (showTimer) {
+      clearTimeout(showTimer);
+      showTimer = null;
+    }
+    if (hideTimer) clearTimeout(hideTimer);
     hideTimer = setTimeout(() => {
       visible = false;
     }, 100);
   }
+
+  // Clean up any pending timers when the component unmounts so a
+  // scheduled callback doesn't fire on a destroyed component (stale state).
+  onDestroy(() => {
+    clearTimers();
+    visible = false;
+  });
+  onMount(() => clearTimers);
 
   const flyProps = $derived.by(() => {
     switch (position) {

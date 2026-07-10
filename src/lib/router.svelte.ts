@@ -65,26 +65,39 @@ const _cache = new Map<string, AnyComponent>();
 // Public API
 // ---------------------------------------------------------------------------
 
+/**
+ * Reactive router state. Read-only access to the current route match
+ * (pattern, path, params, query, scroll). Use `navigate()` to change
+ * the current route, or `registerRoutes()` at boot to wire up patterns.
+ */
 export const router = {
+  /** The current `RouteMatch`, or `null` before the first navigation. */
   get current() {
     return _state.current;
   },
+  /** The pending navigation path, or `null` when idle. */
   get pending() {
     return _state.pending;
   },
+  /** Shortcut for `router.current?.path ?? '/'`. */
   get path() {
     return _state.current?.path ?? '/';
   },
+  /** Shortcut for `router.current?.params ?? {}`. */
   get params() {
     return _state.current?.params ?? {};
   },
+  /** Shortcut for `router.current?.query ?? {}`. */
   get query() {
     return _state.current?.query ?? {};
   },
 };
 
 /**
- * Register all routes for the application. Call once at boot.
+ * Register all routes for the application. Call once at boot (typically in
+ * `App.svelte`'s `onMount`). Handles the initial URL immediately.
+ *
+ * @param routes - Array of `{ pattern, loader }` route definitions.
  */
 export function registerRoutes(routes: RouteDef[]): void {
   _routes = routes;
@@ -93,7 +106,14 @@ export function registerRoutes(routes: RouteDef[]): void {
 }
 
 /**
- * Navigate to a new path. Optionally replace instead of push.
+ * Navigate to a new path. Updates the URL via `history.pushState` (or
+ * `replaceState` if `opts.replace` is true) and triggers a route change.
+ * Saves scroll position for the current path before leaving so back/forward
+ * can restore it.
+ *
+ * @param path - The destination path (e.g. `/contacts/123`).
+ * @param opts.replace - If true, replace the current history entry instead
+ *   of pushing a new one (useful for redirects).
  */
 export function navigate(path: string, opts: { replace?: boolean } = {}): void {
   if (opts.replace) {
@@ -110,7 +130,11 @@ export function navigate(path: string, opts: { replace?: boolean } = {}): void {
 
 /**
  * Prefetch a route's component chunk (Linear-style hover prefetch).
- * Safe to call multiple times — caches.
+ * Triggers the dynamic `import()` for the route's loader so the browser
+ * caches the chunk — subsequent navigation to that route is instant.
+ * Safe to call multiple times; results are cached per pattern.
+ *
+ * @param path - The path to prefetch (e.g. `/contacts/123`).
  */
 export function prefetch(path: string): void {
   const route = matchRoute(path);
@@ -140,12 +164,49 @@ function patternMatches(pattern: string, path: string): boolean {
   return buildMatcher(pattern).test(path);
 }
 
+/**
+ * Convert a route pattern like "/contacts/:id" into a regex like
+ * /^\/contacts\/([^/]+)$/. Param placeholders (`:name`) are replaced with
+ * a capture group; everything else is escaped literally.
+ *
+ * Bug history: the previous implementation escaped metacharacters from the
+ * set `[.+*?^${}()|[\]\\]` but `:` was NOT in that set, so `:id` stayed
+ * unescaped. The second `replace` then looked for `\\:` (literal backslash +
+ * colon), which never matched — so param routes never worked. The fix below
+ * escapes `:` explicitly and uses a single `replace` pass with a callback
+ * that knows whether each match is a param placeholder or a literal colon.
+ */
 function buildMatcher(pattern: string): RegExp {
-  // Convert "/contacts/:id" → /^\/contacts\/([^/]+)$/
-  const escaped = pattern
-    .replace(/[.+*?^${}()|[\]\\]/g, '\\$&')
-    .replace(/\\:([a-zA-Z_][a-zA-Z0-9_]*)/g, '([^/]+)');
-  return new RegExp(`^${escaped}$`);
+  // Tokenize: split on `:name` segments while keeping everything else intact.
+  // `:name` → capture group `([^/]+)`, anything else → regex-escaped literal.
+  const tokens: string[] = [];
+  let i = 0;
+  while (i < pattern.length) {
+    const colonIdx = pattern.indexOf(':', i);
+    if (colonIdx === -1) {
+      tokens.push(escapeRegex(pattern.slice(i)));
+      break;
+    }
+    // Literal segment before the colon
+    tokens.push(escapeRegex(pattern.slice(i, colonIdx)));
+    // Try to read a param name (`[a-zA-Z_][a-zA-Z0-9_]*`)
+    const nameMatch = pattern
+      .slice(colonIdx + 1)
+      .match(/^[a-zA-Z_][a-zA-Z0-9_]*/);
+    if (nameMatch) {
+      tokens.push('([^/]+)');
+      i = colonIdx + 1 + nameMatch[0].length;
+    } else {
+      // Lone colon — escape it literally
+      tokens.push(':');
+      i = colonIdx + 1;
+    }
+  }
+  return new RegExp(`^${tokens.join('')}$`);
+}
+
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function extractParams(pattern: string, path: string): RouteParams {
@@ -207,7 +268,31 @@ function handleLocation(): void {
 
 let _prefetchTimer: ReturnType<typeof setTimeout> | null = null;
 
+/**
+ * Returns true if a link's href is internal (same-origin, navigable via
+ * pushState). Catches `http://`, `https://`, `//` (protocol-relative),
+ * `mailto:`, `tel:`, `data:`, `javascript:`, and any other non-path scheme.
+ */
+function isExternalHref(href: string): boolean {
+  // Protocol-relative URLs (//cdn.example.com) are cross-origin
+  if (href.startsWith('//')) return true;
+  // Anything with a scheme before the first `/` or `#` is external
+  const colonIdx = href.indexOf(':');
+  if (colonIdx === -1) return false;
+  const slashIdx = href.indexOf('/');
+  const hashIdx = href.indexOf('#');
+  const firstSep = Math.min(
+    slashIdx === -1 ? Infinity : slashIdx,
+    hashIdx === -1 ? Infinity : hashIdx,
+  );
+  // A colon before any `/` or `#` means it's a scheme like `mailto:` or `http:`
+  return colonIdx < firstSep;
+}
+
 function handleClick(e: MouseEvent): void {
+  // If another handler already prevented default (e.g. the Link component),
+  // bail — otherwise we'd double-navigate and push duplicate history entries.
+  if (e.defaultPrevented) return;
   // Only handle left-clicks without modifiers
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
     return;
@@ -215,8 +300,8 @@ function handleClick(e: MouseEvent): void {
   if (!target) return;
   const href = target.getAttribute('href');
   if (!href) return;
-  // Only handle internal links (no protocol, no target=_blank)
-  if (href.startsWith('http') || target.target === '_blank') return;
+  // Only handle internal links
+  if (isExternalHref(href) || target.target === '_blank') return;
   if (target.hasAttribute('data-no-route')) return;
   e.preventDefault();
   navigate(href);
@@ -226,7 +311,7 @@ function handleMouseOver(e: MouseEvent): void {
   const target = (e.target as HTMLElement)?.closest('a');
   if (!target) return;
   const href = target.getAttribute('href');
-  if (!href || href.startsWith('http')) return;
+  if (!href || isExternalHref(href)) return;
   // Debounce prefetch — only prefetch if hovering for >100ms
   if (_prefetchTimer) clearTimeout(_prefetchTimer);
   _prefetchTimer = setTimeout(() => {
@@ -239,7 +324,15 @@ function handlePopState(): void {
 }
 
 /**
- * Initialize the router's global event listeners. Call once at boot.
+ * Initialize the router's global event listeners. Call once at boot
+ * (typically in `App.svelte`'s `onMount`). Registers:
+ *   - A delegated `click` handler on `document` that intercepts internal
+ *     `<a>` clicks and calls `navigate()` (bails if `defaultPrevented`).
+ *   - A delegated `mouseover` handler that hover-prefetches route chunks.
+ *   - A `popstate` handler on `window` for back/forward navigation.
+ *
+ * @returns A cleanup function that removes all listeners. Return it from
+ *   `onMount` so Svelte calls it on component destroy.
  */
 export function initRouter(): () => void {
   document.addEventListener('click', handleClick, { passive: false });

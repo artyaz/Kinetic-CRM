@@ -90,7 +90,9 @@
     background: var(--color-brand);
   }
 
-  .switch:focus-visible .track {
+  /* The <label> isn't focusable — the visually-hidden <input> is.
+   * Use :focus-within so the ring appears when the input receives focus. */
+  .switch:focus-within .track {
     box-shadow: var(--focus-ring);
   }
 

@@ -57,19 +57,21 @@ docs: update CONTRIBUTING with PR template
 
 ## Authoring
 
-All commits must be authored by **`achmilenko58@gmail.com`** (Artem Azmiev). This is configured globally:
+Use your own Git identity for commits — proper attribution matters. Configure it once globally:
 
 ```bash
-git config --global user.email "achmilenko58@gmail.com"
-git config --global user.name "Artem Azmiev"
+git config --global user.email "you@example.com"
+git config --global user.name "Your Name"
 ```
 
-If your local git is configured differently, override per-repo:
+If you're contributing on behalf of the maintainer (Artem Azmiev) and need commits attributed to `achmilenko58@gmail.com`, override per-repo:
 
 ```bash
 git config user.email "achmilenko58@gmail.com"
 git config user.name "Artem Azmiev"
 ```
+
+Maintainers enforce authorship integrity via **signed commits** (GPG / SSH / Sigstore) rather than requiring a single email address. See [`CONTRIBUTING.md` → Signed commits](#signed-commits) below for setup instructions.
 
 ## Code style
 
@@ -125,3 +127,41 @@ npm run convex:dev      # Convex dev (run in parallel terminal)
 - **Secrets:** Set via `npx convex envadd VAR=xxx` (Convex) or Vercel dashboard (frontend)
 
 See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the full deployment topology.
+
+## Signed commits
+
+All commits to `main` (via PR merge) should be **cryptographically signed**. This proves authorship without requiring a single shared email address. Any of these methods works:
+
+**SSH signing (recommended — reuses your GitHub SSH key):**
+
+```bash
+# Tell git to sign with SSH
+git config --global gpg.format ssh
+git config --global user.signingkey ~/.ssh/id_ed25519.pub
+git config --global commit.gpgsign true
+
+# Upload the same public key to GitHub → Settings → SSH and GPG keys → "Signing keys"
+```
+
+**GPG signing:**
+
+```bash
+# Generate a GPG key (if you don't have one)
+gpg --full-generate-key
+
+# Tell git to sign with it
+git config --global user.signingkey <KEY_ID>
+git config --global commit.gpgsign true
+
+# Upload the public key to GitHub → Settings → SSH and GPG keys
+```
+
+**Sigstore / 1Password / browser-based signing** also work — use whatever fits your workflow.
+
+Verify a commit is signed:
+
+```bash
+git log --show-signature -1
+```
+
+GitHub shows a "Verified" badge on signed commits. PRs with unsigned commits will be flagged for review.

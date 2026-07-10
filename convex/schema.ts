@@ -224,9 +224,9 @@ export const deals = defineTable({
   actualCloseDate: v.optional(v.number()),
   ownerId: v.id('users'),
   companyId: v.optional(v.id('companies')),
-  // Primary contact + others
-  primaryContactId: v.optional(v.id('contacts')),
-  contactIds: v.array(v.id('contacts')),
+  // Deal-contact relationships live in the `dealContacts` join table below
+  // (single source of truth — see R-08). Use `isPrimary: true` there to mark
+  // the primary contact. Do NOT duplicate as fields here.
   description: v.optional(v.string()),
   tags: v.array(v.string()),
   customFields: v.optional(v.record(v.string(), v.any())),
@@ -244,14 +244,19 @@ export const deals = defineTable({
     filterFields: ['workspaceId'],
   });
 
-// Join table for deal-contact (replaces primaryContactId+array per R-08)
+// Join table for deal-contact — the SINGLE source of truth for which
+// contacts are attached to a deal. Use `isPrimary: true` to mark the
+// primary contact (one per deal, enforced in the upsert mutation).
 export const dealContacts = defineTable({
   ...tenantScoped,
   dealId: v.id('deals'),
   contactId: v.id('contacts'),
   role: v.optional(v.string()),
   isPrimary: v.boolean(),
-}).index('by_deal', ['workspaceId', 'dealId']);
+})
+  .index('by_deal', ['workspaceId', 'dealId'])
+  .index('by_deal_primary', ['workspaceId', 'dealId', 'isPrimary'])
+  .index('by_contact', ['workspaceId', 'contactId']);
 
 export const stageTransitions = defineTable({
   ...tenantScoped,
@@ -549,7 +554,14 @@ export const webhooks = defineTable({
   ...tenantScoped,
   url: v.string(),
   events: v.array(v.string()),
-  secret: v.string(), // HMAC signing secret
+  // HMAC signing secret, stored encrypted at rest (AES-GCM via the same
+  // envelope-encryption helper used by integrations.encryptedAccessToken and
+  // apiKeys.hashedKey). The plaintext is shown once at creation time and
+  // never persisted. See convex/helpers/crypto.ts (to be added).
+  encryptedSecret: v.string(),
+  // Short non-secret prefix so the UI can display "wh_live_abc..." without
+  // decrypting.
+  secretPrefix: v.string(),
   isActive: v.boolean(),
 }).index('by_workspace', ['workspaceId', 'isActive']);
 
