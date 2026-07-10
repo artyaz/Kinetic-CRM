@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Kinetic-CRM — a blazing-fast, realtime CRM."
+    />
+    <meta name="theme-color" content="#0bbfc2" />
+
+    <!-- Inter Regular preload — critical for first paint (~14KB woff2) -->
+    <link
+      rel="preload"
+      href="/fonts/Inter-Regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/Inter-SemiBold.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+
+    <!-- Inter Regular inline @font-face (loaded before CSS bundle) -->
+    <style>
+      @font-face {
+        font-family: 'Inter';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('/fonts/Inter-Regular.woff2') format('woff2');
+        unicode-range:
+          U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+          U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191,
+          U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+    </style>
+
+    <!-- Inline critical CSS — theme bootstrap to prevent FOUC.
+         Reads localStorage.kinetic_theme and applies before paint. -->
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem('kinetic_theme');
+          if (theme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+          } else if (
+            theme === 'auto' ||
+            (!theme &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches)
+          ) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
+        } catch (e) {
+          /* no-op */
+        }
+      })();
+    </script>
+
+    <title>Kinetic-CRM</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      <div style="padding: 2rem; font-family: sans-serif">
+        Kinetic-CRM requires JavaScript to run. Please enable it in your
+        browser.
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
