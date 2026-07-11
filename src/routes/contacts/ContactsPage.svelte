@@ -1,19 +1,18 @@
 <script lang="ts">
   /**
-   * ContactsPage — list view with search, filter, density toggle.
+   * ContactsPage — list view using the island layout.
+   * Left: filterable contact list (Card with rows)
+   * This page renders IN the content panel of AppShell.
    *
-   * UX (research/09-crm-ux-patterns.md):
-   *   - Dense vs comfortable density toggle (persisted)
-   *   - Multi-select with batch actions (future)
-   *   - Filter chips (future)
-   *   - Empty state with CTA
-   *   - Row hover, click to detail
-   *   - Sticky header
+   * Source: research/twenty-01-contacts.md, research/09-crm-ux-patterns.md
    */
   import Link from '$lib/components/layout/Link.svelte';
-  import Avatar from '$lib/components/feedback/Avatar.svelte';
-  import EmptyState from '$lib/components/feedback/EmptyState.svelte';
-  import Button from '$lib/components/buttons/Button.svelte';
+  import { Avatar } from '$lib/components/ui/avatar';
+  import { Badge } from '$lib/components/ui/badge';
+  import { Button } from '$lib/components/ui/button';
+  import { Input } from '$lib/components/ui/input';
+  import { ScrollArea } from '$lib/components/ui/scroll-area';
+  import { Separator } from '$lib/components/ui/separator';
   import {
     contacts,
     getCompany,
@@ -21,35 +20,45 @@
   } from '$lib/stores/mock-data.svelte';
 
   let search = $state('');
-  let density = $state<'compact' | 'comfortable'>('comfortable');
 
   const filtered = $derived.by(() => {
     const q = search.trim().toLowerCase();
     if (!q) return contacts;
-    return contacts.filter((c) => {
-      return (
+    return contacts.filter(
+      (c) =>
         c.fullName.toLowerCase().includes(q) ||
         (c.email?.toLowerCase().includes(q) ?? false) ||
-        (c.title?.toLowerCase().includes(q) ?? false) ||
-        (c.phone?.toLowerCase().includes(q) ?? false)
-      );
-    });
+        (c.title?.toLowerCase().includes(q) ?? false),
+    );
   });
 </script>
 
-<svelte:head><title>Contacts · Kinetic-CRM</title></svelte:head>
-
-<section class="page">
+<div class="contacts-page">
+  <!-- Header -->
   <header class="page-header">
-    <div>
-      <h1>Contacts</h1>
-      <p class="muted">{contacts.length} total</p>
+    <div class="header-left">
+      <h1 class="page-title">Contacts</h1>
+      <Badge variant="secondary">{contacts.length}</Badge>
     </div>
     <div class="header-actions">
-      <Button variant="ghost" size="sm" onclick={() => undefined}>
-        Import CSV
+      <Button variant="outline" size="sm">
+        <svg
+          viewBox="0 0 24 24"
+          width="14"
+          height="14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"
+          />
+        </svg>
+        Import
       </Button>
-      <Button variant="primary" size="sm" onclick={() => undefined}>
+      <Button variant="default" size="sm">
         <svg
           viewBox="0 0 24 24"
           width="14"
@@ -67,290 +76,263 @@
     </div>
   </header>
 
+  <!-- Toolbar: search + filters -->
   <div class="toolbar">
     <div class="search-box">
       <svg
         viewBox="0 0 24 24"
-        width="16"
-        height="16"
+        width="14"
+        height="14"
         fill="none"
         stroke="currentColor"
         stroke-width="2"
         stroke-linecap="round"
         stroke-linejoin="round"
         aria-hidden="true"
+        class="search-icon"
       >
         <circle cx="11" cy="11" r="8" />
         <path d="m21 21-4.35-4.35" />
       </svg>
-      <input
+      <Input
         type="search"
         placeholder="Search contacts…"
-        bind:value={search}
+        value={search}
+        oninput={(e) => (search = (e.target as HTMLInputElement).value)}
         aria-label="Search contacts"
+        class="search-input"
       />
     </div>
-    <div class="density-toggle" role="group" aria-label="Density">
-      <button
-        class="density-btn"
-        data-active={density === 'compact'}
-        onclick={() => (density = 'compact')}
-        aria-pressed={density === 'compact'}
-        title="Compact"
-      >
-        Compact
-      </button>
-      <button
-        class="density-btn"
-        data-active={density === 'comfortable'}
-        onclick={() => (density = 'comfortable')}
-        aria-pressed={density === 'comfortable'}
-        title="Comfortable"
-      >
-        Comfortable
-      </button>
+    <div class="filter-pills">
+      <Badge variant="outline" class="filter-pill">All</Badge>
+      <Badge variant="outline" class="filter-pill">My contacts</Badge>
+      <Badge variant="outline" class="filter-pill">Recent</Badge>
     </div>
   </div>
 
-  {#if filtered.length === 0}
-    <EmptyState
-      title={search ? 'No contacts match your search' : 'No contacts yet'}
-      description={search
-        ? `Try a different search term.`
-        : 'Add your first contact to get started.'}
-    >
-      {#if !search}
-        <Button variant="primary" onclick={() => undefined}>Add contact</Button>
+  <Separator />
+
+  <!-- List -->
+  <ScrollArea class="list-scroll">
+    <div class="contact-list">
+      {#each filtered as contact (contact._id)}
+        {@const company = contact.companyId
+          ? getCompany(contact.companyId)
+          : undefined}
+        <Link
+          href={`/contacts/${contact._id}`}
+          class="contact-row"
+          activeClassName="is-selected"
+        >
+          <Avatar name={contact.fullName} size="sm" />
+          <div class="row-main">
+            <div class="row-top">
+              <span class="row-name">{contact.fullName}</span>
+              {#if contact.lastActivityAt}
+                <span class="row-time"
+                  >{formatRelativeTime(contact.lastActivityAt)}</span
+                >
+              {/if}
+            </div>
+            <div class="row-bottom">
+              {#if contact.title}
+                <span class="row-title">{contact.title}</span>
+              {/if}
+              {#if company}
+                <span class="row-dot">·</span>
+                <span class="row-company">{company.name}</span>
+              {/if}
+            </div>
+          </div>
+        </Link>
+      {/each}
+
+      {#if filtered.length === 0}
+        <div class="empty-state">
+          <p class="empty-title">{search ? 'No matches' : 'No contacts yet'}</p>
+          <p class="empty-desc">
+            {search
+              ? 'Try a different search term.'
+              : 'Add your first contact to get started.'}
+          </p>
+        </div>
       {/if}
-    </EmptyState>
-  {:else}
-    <div class="table-wrapper" data-density={density}>
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Title</th>
-            <th>Company</th>
-            <th>Email</th>
-            <th>Phone</th>
-            <th>Last activity</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each filtered as contact (contact._id)}
-            {@const company = contact.companyId
-              ? getCompany(contact.companyId)
-              : undefined}
-            <tr>
-              <td>
-                <Link href={`/contacts/${contact._id}`} class="cell-name">
-                  <Avatar name={contact.fullName} size="sm" />
-                  <span>{contact.fullName}</span>
-                </Link>
-              </td>
-              <td class="cell-title">{contact.title ?? '—'}</td>
-              <td>
-                {#if company}
-                  <Link href={`/companies/${company._id}`} class="cell-link">
-                    {company.name}
-                  </Link>
-                {:else}
-                  <span class="muted">—</span>
-                {/if}
-              </td>
-              <td>
-                {#if contact.email}
-                  <a href={`mailto:${contact.email}`} class="cell-link"
-                    >{contact.email}</a
-                  >
-                {:else}
-                  <span class="muted">—</span>
-                {/if}
-              </td>
-              <td class="cell-phone">{contact.phone ?? '—'}</td>
-              <td class="cell-activity">
-                {#if contact.lastActivityAt}
-                  <span class="muted"
-                    >{formatRelativeTime(contact.lastActivityAt)}</span
-                  >
-                {:else}
-                  <span class="muted">—</span>
-                {/if}
-              </td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
     </div>
-  {/if}
-</section>
+  </ScrollArea>
+</div>
 
 <style>
-  .page {
+  .contacts-page {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    height: 100%;
+    overflow: hidden;
   }
 
   .page-header {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
-    gap: var(--space-4);
+    padding: 16px 20px 12px;
+    flex-shrink: 0;
   }
 
-  h1 {
-    font-size: var(--text-display-md);
-    margin: 0;
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
-  .muted {
-    color: var(--color-ink-muted);
-    font-size: var(--text-body-sm);
+  .page-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: hsl(var(--foreground));
     margin: 0;
   }
 
   .header-actions {
     display: flex;
-    gap: var(--space-2);
-    align-items: center;
+    gap: 6px;
   }
 
   .toolbar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
+    gap: 10px;
+    padding: 0 20px 12px;
+    flex-shrink: 0;
   }
 
   .search-box {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: var(--space-2);
     flex: 1;
-    max-width: 400px;
-    height: 32px;
-    padding: 0 var(--space-3);
-    background: var(--color-bg-surface);
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--radius-sm);
-    color: var(--color-ink-muted);
+    max-width: 320px;
   }
 
-  .search-box:focus-within {
-    border-color: var(--color-border-focus);
-    box-shadow: var(--shadow-focus);
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    color: hsl(var(--muted-foreground));
+    pointer-events: none;
+    z-index: 1;
   }
 
-  .search-box input {
+  :global(.search-input) {
+    padding-left: 32px;
+    height: 30px;
+  }
+
+  .filter-pills {
+    display: flex;
+    gap: 4px;
+  }
+
+  :global(.filter-pill) {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .list-scroll {
     flex: 1;
-    background: transparent;
-    border: none;
-    outline: none;
-    padding: 0;
-    font-size: var(--text-body-sm);
-    color: var(--color-ink-primary);
+    min-height: 0;
   }
 
-  .density-toggle {
-    display: inline-flex;
-    background: var(--color-bg-sunken);
-    border-radius: var(--radius-sm);
-    padding: 2px;
-    gap: 2px;
+  .contact-list {
+    padding: 4px 8px 8px;
   }
 
-  .density-btn {
-    padding: 4px var(--space-2);
-    font-size: var(--text-caption);
-    font-weight: 500;
-    color: var(--color-ink-muted);
-    border-radius: var(--radius-xs);
-    transition:
-      background-color var(--duration-quick) var(--ease-standard),
-      color var(--duration-quick) var(--ease-standard);
+  :global(.contact-row) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: inherit;
+    transition: background-color 90ms cubic-bezier(0.2, 0, 0, 1);
+    cursor: pointer;
   }
 
-  .density-btn[data-active='true'] {
-    background: var(--color-bg-surface);
-    color: var(--color-ink-primary);
-    box-shadow: var(--shadow-xs);
+  :global(.contact-row:hover) {
+    background: hsl(var(--secondary));
   }
 
-  .table-wrapper {
-    background: var(--color-bg-surface);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-md);
-    overflow: hidden;
+  :global(.contact-row.is-selected) {
+    background: hsl(var(--accent));
   }
 
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-body-sm);
+  .row-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
   }
 
-  thead {
-    background: var(--color-bg-sunken);
-    border-bottom: 1px solid var(--color-border-subtle);
+  .row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
   }
 
-  th {
-    text-align: left;
-    padding: var(--space-2) var(--space-3);
-    font-size: var(--text-overline);
+  .row-name {
+    font-size: 13px;
     font-weight: 600;
-    color: var(--color-ink-faint);
-    text-transform: uppercase;
-    letter-spacing: var(--text-overline-spacing);
+    color: hsl(var(--foreground));
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  tbody tr {
-    border-bottom: 1px solid var(--color-border-subtle);
-    transition: background-color var(--duration-quick) var(--ease-standard);
+  .row-time {
+    font-size: 11px;
+    color: hsl(var(--muted-foreground));
+    flex-shrink: 0;
   }
 
-  tbody tr:last-child {
-    border-bottom: none;
-  }
-
-  tbody tr:hover {
-    background: var(--color-bg-hover);
-  }
-
-  td {
-    padding: var(--space-3);
-    color: var(--color-ink-primary);
-    vertical-align: middle;
-  }
-
-  .table-wrapper[data-density='compact'] td {
-    padding: var(--space-2) var(--space-3);
-  }
-
-  :global(.cell-name) {
+  .row-bottom {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    color: var(--color-ink-primary);
-    font-weight: 500;
+    gap: 4px;
+    font-size: 12px;
+    color: hsl(var(--muted-foreground));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  :global(.cell-name:hover) {
-    color: var(--color-ink-brand);
+  .row-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  :global(.cell-link) {
-    color: var(--color-ink-brand);
+  .row-dot {
+    opacity: 0.5;
   }
 
-  :global(.cell-link:hover) {
-    color: var(--color-brand-strong);
+  .row-company {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .cell-title,
-  .cell-phone {
-    color: var(--color-ink-secondary);
+  .empty-state {
+    padding: 48px 20px;
+    text-align: center;
+  }
+
+  .empty-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: hsl(var(--foreground));
+    margin: 0 0 4px;
+  }
+
+  .empty-desc {
+    font-size: 13px;
+    color: hsl(var(--muted-foreground));
+    margin: 0;
   }
 </style>

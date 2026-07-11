@@ -1,12 +1,18 @@
 <script lang="ts">
   /**
-   * DashboardPage — overview with KPIs and SVG charts.
+   * DashboardPage — island-style KPI cards + hand-rolled SVG charts.
+   * No chart library — all charts are inline SVG (≤1KB each).
    *
-   * Charts are hand-rolled SVG (≤1KB each) per research/12-analytics-reporting.md.
-   * No chart library — keeps the route well under the 14KB budget.
+   * Source: research/12-analytics-reporting.md, research/05-design-system.md
    */
   import Link from '$lib/components/layout/Link.svelte';
-  import Badge from '$lib/components/feedback/Badge.svelte';
+  import { Badge } from '$lib/components/ui/badge';
+  import {
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+  } from '$lib/components/ui/card';
   import {
     deals,
     stages,
@@ -15,7 +21,6 @@
     formatCurrency,
   } from '$lib/stores/mock-data.svelte';
 
-  // KPIs
   const totalPipeline = $derived(
     deals
       .filter((d) => stages.find((s) => s._id === d.stageId)?.type === 'open')
@@ -37,7 +42,6 @@
     ).length,
   );
 
-  // Pipeline by stage (for bar chart)
   const openStages = $derived(stages.filter((s) => s.type === 'open'));
   const stageData = $derived(
     openStages.map((s) => ({
@@ -51,7 +55,7 @@
   );
   const maxStageSum = $derived(Math.max(...stageData.map((s) => s.sum), 1));
 
-  // 14-day activity sparkline (mock data)
+  // 14-day activity sparkline
   const activityData = $derived(
     Array.from({ length: 14 }, (_, i) => {
       const seed = (i * 7 + 13) % 11;
@@ -59,8 +63,6 @@
     }),
   );
   const maxActivity = $derived(Math.max(...activityData, 1));
-
-  // Sparkline points
   const sparkPoints = $derived(
     activityData
       .map((v, i) => {
@@ -72,131 +74,147 @@
   );
 </script>
 
-<svelte:head><title>Dashboard · Kinetic-CRM</title></svelte:head>
-
-<section class="page">
-  <header class="page-header">
+<div class="dashboard">
+  <header class="dash-header">
     <div>
-      <h1>Dashboard</h1>
-      <p class="muted">Welcome back, Artem. Here's what's happening.</p>
+      <h1 class="page-title">Dashboard</h1>
+      <p class="subtitle">Welcome back, Artem. Here's what's happening.</p>
     </div>
-    <Badge variant="success" dot>Live · realtime</Badge>
+    <Badge variant="success" class="live-badge">
+      <span class="live-dot"></span>
+      Live · realtime
+    </Badge>
   </header>
 
-  <!-- KPI cards -->
+  <!-- KPI cards (4 islands) -->
   <div class="kpi-grid">
-    <div class="kpi-card">
-      <p class="kpi-label">Weighted pipeline</p>
-      <p class="kpi-value">{formatCurrency(weightedPipeline)}</p>
-      <p class="kpi-delta up">▲ 12% vs last month</p>
-    </div>
-    <div class="kpi-card">
-      <p class="kpi-label">Open pipeline</p>
-      <p class="kpi-value">{formatCurrency(totalPipeline)}</p>
-      <p class="kpi-delta muted">{openDeals} open deals</p>
-    </div>
-    <div class="kpi-card">
-      <p class="kpi-label">Closed won (YTD)</p>
-      <p class="kpi-value">{formatCurrency(wonAmount)}</p>
-      <p class="kpi-delta up">▲ 23% vs last year</p>
-    </div>
-    <div class="kpi-card">
-      <p class="kpi-label">Contacts</p>
-      <p class="kpi-value">{contacts.length}</p>
-      <p class="kpi-delta muted">{companies.length} companies</p>
-    </div>
+    <Card class="kpi-card">
+      <CardContent class="kpi-content">
+        <p class="kpi-label">Weighted pipeline</p>
+        <p class="kpi-value">{formatCurrency(weightedPipeline)}</p>
+        <p class="kpi-delta up">▲ 12% vs last month</p>
+      </CardContent>
+    </Card>
+    <Card class="kpi-card">
+      <CardContent class="kpi-content">
+        <p class="kpi-label">Open pipeline</p>
+        <p class="kpi-value">{formatCurrency(totalPipeline)}</p>
+        <p class="kpi-delta muted">{openDeals} open deals</p>
+      </CardContent>
+    </Card>
+    <Card class="kpi-card">
+      <CardContent class="kpi-content">
+        <p class="kpi-label">Closed won (YTD)</p>
+        <p class="kpi-value">{formatCurrency(wonAmount)}</p>
+        <p class="kpi-delta up">▲ 23% vs last year</p>
+      </CardContent>
+    </Card>
+    <Card class="kpi-card">
+      <CardContent class="kpi-content">
+        <p class="kpi-label">Contacts</p>
+        <p class="kpi-value">{contacts.length}</p>
+        <p class="kpi-delta muted">{companies.length} companies</p>
+      </CardContent>
+    </Card>
   </div>
 
-  <!-- Charts -->
+  <!-- Charts row -->
   <div class="chart-grid">
-    <div class="card">
-      <div class="card-header">
-        <h2>Pipeline by stage</h2>
-        <Link href="/deals" class="card-link">View deals →</Link>
-      </div>
-      <div class="bar-chart">
-        {#each stageData as stage (stage.name)}
-          <div class="bar-row">
-            <div class="bar-label">
-              <span
-                class="bar-dot"
-                style="background: {stage.color}"
-                aria-hidden="true"
-              ></span>
-              <span>{stage.name}</span>
-              <span class="bar-count">{stage.count}</span>
+    <Card class="chart-card">
+      <CardHeader class="chart-header">
+        <CardTitle>Pipeline by stage</CardTitle>
+        <Link href="/deals" class="chart-link">View deals →</Link>
+      </CardHeader>
+      <CardContent>
+        <div class="bar-chart">
+          {#each stageData as stage (stage.name)}
+            <div class="bar-row">
+              <div class="bar-label">
+                <span
+                  class="bar-dot"
+                  style="background: {stage.color}"
+                  aria-hidden="true"
+                ></span>
+                <span>{stage.name}</span>
+                <span class="bar-count">{stage.count}</span>
+              </div>
+              <div class="bar-track">
+                <div
+                  class="bar-fill"
+                  style="width: {(stage.sum / maxStageSum) *
+                    100}%; background: {stage.color}"
+                ></div>
+              </div>
+              <div class="bar-value">{formatCurrency(stage.sum)}</div>
             </div>
-            <div class="bar-track">
-              <div
-                class="bar-fill"
-                style="width: {(stage.sum / maxStageSum) *
-                  100}%; background: {stage.color}"
-              ></div>
-            </div>
-            <div class="bar-value">{formatCurrency(stage.sum)}</div>
-          </div>
-        {/each}
-      </div>
-    </div>
+          {/each}
+        </div>
+      </CardContent>
+    </Card>
 
-    <div class="card">
-      <div class="card-header">
-        <h2>Activity (14 days)</h2>
-        <span class="muted"
+    <Card class="chart-card">
+      <CardHeader class="chart-header">
+        <CardTitle>Activity (14 days)</CardTitle>
+        <span class="chart-meta"
           >{activityData.reduce((a, b) => a + b, 0)} events</span
         >
-      </div>
-      <div class="sparkline-wrapper">
-        <svg
-          class="sparkline"
-          viewBox="0 0 100 32"
-          preserveAspectRatio="none"
-          aria-label="Activity over the last 14 days"
-          role="img"
-        >
-          <defs>
-            <linearGradient id="spark-grad" x1="0" y1="0" x2="0" y2="1">
-              <stop
-                offset="0%"
-                stop-color="var(--color-brand)"
-                stop-opacity="0.3"
-              />
-              <stop
-                offset="100%"
-                stop-color="var(--color-brand)"
-                stop-opacity="0"
-              />
-            </linearGradient>
-          </defs>
-          <polygon points="0,32 {sparkPoints} 100,32" fill="url(#spark-grad)" />
-          <polyline
-            points={sparkPoints}
-            fill="none"
-            stroke="var(--color-brand)"
-            stroke-width="1.5"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-            vector-effect="non-scaling-stroke"
-          />
-        </svg>
-        <div class="sparkline-labels">
-          <span class="muted">14 days ago</span>
-          <span class="muted">Today</span>
+      </CardHeader>
+      <CardContent>
+        <div class="sparkline-wrapper">
+          <svg
+            class="sparkline"
+            viewBox="0 0 100 32"
+            preserveAspectRatio="none"
+            aria-label="Activity over the last 14 days"
+            role="img"
+          >
+            <defs>
+              <linearGradient id="spark-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop
+                  offset="0%"
+                  stop-color="hsl(var(--primary))"
+                  stop-opacity="0.3"
+                />
+                <stop
+                  offset="100%"
+                  stop-color="hsl(var(--primary))"
+                  stop-opacity="0"
+                />
+              </linearGradient>
+            </defs>
+            <polygon
+              points="0,32 {sparkPoints} 100,32"
+              fill="url(#spark-grad)"
+            />
+            <polyline
+              points={sparkPoints}
+              fill="none"
+              stroke="hsl(var(--primary))"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+              vector-effect="non-scaling-stroke"
+            />
+          </svg>
+          <div class="sparkline-labels">
+            <span class="muted">14 days ago</span>
+            <span class="muted">Today</span>
+          </div>
         </div>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   </div>
 
   <!-- Recent deals -->
-  <div class="card">
-    <div class="card-header">
-      <h2>Recent deals</h2>
-      <Link href="/deals" class="card-link">View all →</Link>
-    </div>
-    <ul class="recent-list">
-      {#each deals.slice(0, 5) as deal (deal._id)}
-        {@const stage = stages.find((s) => s._id === deal.stageId)}
-        <li>
+  <Card class="recent-card">
+    <CardHeader class="chart-header">
+      <CardTitle>Recent deals</CardTitle>
+      <Link href="/deals" class="chart-link">View all →</Link>
+    </CardHeader>
+    <CardContent>
+      <div class="recent-list">
+        {#each deals.slice(0, 6) as deal (deal._id)}
+          {@const stage = stages.find((s) => s._id === deal.stageId)}
           <Link href={`/deals/${deal._id}`} class="recent-row">
             <span class="recent-name">{deal.name}</span>
             <span class="recent-stage">
@@ -213,41 +231,68 @@
               >{formatCurrency(deal.amount, deal.currency)}</span
             >
           </Link>
-        </li>
-      {/each}
-    </ul>
-  </div>
-</section>
+        {/each}
+      </div>
+    </CardContent>
+  </Card>
+</div>
 
 <style>
-  .page {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
+  .dashboard {
+    padding: 20px;
+    overflow-y: auto;
+    height: 100%;
   }
 
-  .page-header {
+  .dash-header {
     display: flex;
-    align-items: flex-end;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: var(--space-4);
+    margin-bottom: 20px;
   }
 
-  h1 {
-    font-size: var(--text-display-md);
-    margin: 0 0 var(--space-1);
+  .page-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: hsl(var(--foreground));
+    margin: 0 0 2px;
   }
 
-  .muted {
-    color: var(--color-ink-muted);
-    font-size: var(--text-body-sm);
+  .subtitle {
+    font-size: 13px;
+    color: hsl(var(--muted-foreground));
     margin: 0;
+  }
+
+  :global(.live-badge) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: hsl(var(--success));
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.4;
+    }
   }
 
   .kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: var(--space-4);
+    gap: 10px;
+    margin-bottom: 10px;
   }
 
   @media (max-width: 900px) {
@@ -256,49 +301,50 @@
     }
   }
 
-  .kpi-card {
-    background: var(--color-bg-surface);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-md);
-    padding: var(--space-4) var(--space-5);
+  :global(.kpi-card) {
+    padding: 0;
+  }
+
+  :global(.kpi-content) {
+    padding: 16px 18px !important;
   }
 
   .kpi-label {
-    font-size: var(--text-overline);
+    font-size: 11px;
     font-weight: 600;
-    color: var(--color-ink-faint);
+    color: hsl(var(--muted-foreground));
     text-transform: uppercase;
-    letter-spacing: var(--text-overline-spacing);
-    margin: 0 0 var(--space-2);
+    letter-spacing: 0.06em;
+    margin: 0 0 8px;
   }
 
   .kpi-value {
-    font-size: var(--text-display-md);
+    font-size: 24px;
     font-weight: 600;
-    color: var(--color-ink-primary);
-    margin: 0 0 var(--space-1);
+    color: hsl(var(--foreground));
+    margin: 0 0 4px;
     font-variant-numeric: tabular-nums;
     line-height: 1;
   }
 
   .kpi-delta {
-    font-size: var(--text-caption);
+    font-size: 12px;
     margin: 0;
   }
 
   .kpi-delta.up {
-    color: var(--color-success);
+    color: hsl(var(--success));
   }
 
   .kpi-delta.muted {
-    color: var(--color-ink-muted);
+    color: hsl(var(--muted-foreground));
   }
 
   .chart-grid {
     display: grid;
     grid-template-columns: 1.6fr 1fr;
-    gap: var(--space-4);
-    align-items: start;
+    gap: 10px;
+    margin-bottom: 10px;
   }
 
   @media (max-width: 900px) {
@@ -307,51 +353,45 @@
     }
   }
 
-  .card {
-    background: var(--color-bg-surface);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-md);
-    padding: var(--space-5);
-  }
-
-  .card-header {
+  :global(.chart-header) {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: var(--space-4);
+    padding: 16px 18px 12px !important;
   }
 
-  .card-header h2 {
-    font-size: var(--text-title);
-    font-weight: 600;
-    margin: 0;
-  }
-
-  :global(.card-link) {
-    font-size: var(--text-body-sm);
+  :global(.chart-link) {
+    font-size: 12px;
     font-weight: 500;
+    color: hsl(var(--primary));
+    text-decoration: none;
+  }
+
+  .chart-meta {
+    font-size: 12px;
+    color: hsl(var(--muted-foreground));
   }
 
   /* Bar chart */
   .bar-chart {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: 12px;
   }
 
   .bar-row {
     display: grid;
-    grid-template-columns: 140px 1fr 100px;
+    grid-template-columns: 130px 1fr 90px;
     align-items: center;
-    gap: var(--space-3);
+    gap: 10px;
   }
 
   .bar-label {
     display: flex;
     align-items: center;
-    gap: var(--space-1-5);
-    font-size: var(--text-body-sm);
-    color: var(--color-ink-secondary);
+    gap: 6px;
+    font-size: 12px;
+    color: hsl(var(--muted-foreground));
   }
 
   .bar-dot {
@@ -362,26 +402,26 @@
   }
 
   .bar-count {
-    color: var(--color-ink-muted);
-    font-size: var(--text-caption);
+    color: hsl(var(--muted-foreground));
+    font-size: 11px;
   }
 
   .bar-track {
     height: 8px;
-    background: var(--color-bg-sunken);
-    border-radius: var(--radius-full);
+    background: hsl(var(--muted));
+    border-radius: 9999px;
     overflow: hidden;
   }
 
   .bar-fill {
     height: 100%;
-    border-radius: var(--radius-full);
-    transition: width var(--duration-long) var(--ease-decelerate);
+    border-radius: 9999px;
+    transition: width 320ms cubic-bezier(0.05, 0.7, 0.1, 1);
   }
 
   .bar-value {
-    font-size: var(--text-body-sm);
-    color: var(--color-ink-primary);
+    font-size: 12px;
+    color: hsl(var(--foreground));
     font-variant-numeric: tabular-nums;
     text-align: right;
   }
@@ -390,7 +430,7 @@
   .sparkline-wrapper {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: 8px;
   }
 
   .sparkline {
@@ -404,31 +444,38 @@
     justify-content: space-between;
   }
 
+  .muted {
+    color: hsl(var(--muted-foreground));
+    font-size: 11px;
+  }
+
   /* Recent deals */
   .recent-list {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: 2px;
   }
 
   :global(.recent-row) {
     display: grid;
-    grid-template-columns: 1fr 160px 120px;
+    grid-template-columns: 1fr 140px 100px;
     align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-sm);
-    transition: background-color var(--duration-quick) var(--ease-standard);
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    text-decoration: none;
+    color: inherit;
+    transition: background-color 90ms;
   }
 
   :global(.recent-row:hover) {
-    background: var(--color-bg-hover);
+    background: hsl(var(--secondary));
   }
 
   .recent-name {
-    font-size: var(--text-body-sm);
+    font-size: 13px;
     font-weight: 500;
-    color: var(--color-ink-primary);
+    color: hsl(var(--foreground));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -437,9 +484,9 @@
   .recent-stage {
     display: flex;
     align-items: center;
-    gap: var(--space-1-5);
-    font-size: var(--text-body-sm);
-    color: var(--color-ink-secondary);
+    gap: 6px;
+    font-size: 12px;
+    color: hsl(var(--muted-foreground));
   }
 
   .stage-dot {
@@ -449,9 +496,9 @@
   }
 
   .recent-amount {
-    font-size: var(--text-body-sm);
+    font-size: 13px;
     font-weight: 600;
-    color: var(--color-ink-brand);
+    color: hsl(var(--primary));
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
