@@ -1,0 +1,9 @@
+dist/
+node_modules/
+.convex/
+coverage/
+playwright-report/
+test-results/
+stats.html
+*.min.js
+*.min.css

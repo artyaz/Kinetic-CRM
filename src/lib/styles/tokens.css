@@ -1,0 +1,308 @@
+/**
+ * Kinetic-CRM Design Tokens
+ *
+ * Inspired by Intercom's design.md philosophy (single reserved accent,
+ * "medium is the loudest", shadows whisper) — but trademark-clean:
+ * distinct cool canvas, Kinetic Cyan primary, Electric Indigo reserved
+ * for AI features.
+ *
+ * Token naming: --{category}-{role}-{variant}
+ *   e.g. --color-bg-canvas, --color-ink-muted, --space-4, --radius-md
+ *
+ * Source: research/05-design-system.md
+ */
+
+:root {
+  /* ============================================================
+   * COLOR — Brand
+   * Kinetic Cyan: primary brand, "realtime/live" signal
+   * Electric Indigo: reserved exclusively for AI features
+   * ========================================================== */
+  --color-brand-strong: #009498;
+  --color-brand: #0bbfc2;
+  --color-brand-soft: #7fd8da;
+  --color-brand-tint: #e0f5f6;
+  --color-brand-wash: #f2fbfb;
+
+  --color-ai-strong: #5c3fdb;
+  --color-ai: #7c5cff;
+  --color-ai-soft: #b3a6ff;
+  --color-ai-tint: #ece8ff;
+  --color-ai-wash: #f6f4ff;
+
+  /* ============================================================
+   * COLOR — Backgrounds (light theme)
+   * ========================================================== */
+  --color-bg-canvas: #fafafb;
+  --color-bg-surface: #ffffff;
+  --color-bg-sunken: #f4f5f7;
+  --color-bg-overlay: rgba(15, 20, 30, 0.4);
+  --color-bg-hover: #f0f1f4;
+  --color-bg-active: #e8eaee;
+  --color-bg-selected: #e0f5f6;
+
+  /* ============================================================
+   * COLOR — Ink (text)
+   * ========================================================== */
+  --color-ink-primary: #0f141e;
+  --color-ink-secondary: #424a5e;
+  --color-ink-muted: #6b7384;
+  --color-ink-faint: #9aa1b1;
+  --color-ink-inverse: #ffffff;
+  --color-ink-brand: #006e72;
+
+  /* ============================================================
+   * COLOR — Borders
+   * ========================================================== */
+  --color-border-subtle: #e8eaee;
+  --color-border-default: #d8dbe2;
+  --color-border-strong: #b8bdc9;
+  --color-border-focus: #0bbfc2;
+
+  /* ============================================================
+   * COLOR — Semantic
+   * ========================================================== */
+  --color-success: #0a8a3b;
+  --color-success-soft: #6fce98;
+  --color-success-tint: #e3f4ea;
+  --color-success-wash: #f1faf4;
+
+  --color-warning: #b86a00;
+  --color-warning-soft: #f0b86a;
+  --color-warning-tint: #fdf0dc;
+  --color-warning-wash: #fef8ed;
+
+  --color-error: #c53030;
+  --color-error-soft: #f08585;
+  --color-error-tint: #fbe4e4;
+  --color-error-wash: #fdeded;
+
+  --color-info: #1f6feb;
+  --color-info-soft: #7aa8f8;
+  --color-info-tint: #e1edfe;
+  --color-info-wash: #f0f6fe;
+
+  /* ============================================================
+   * COLOR — Data viz (6-color palette)
+   * ========================================================== */
+  --color-data-1: #0bbfc2;
+  --color-data-2: #7c5cff;
+  --color-data-3: #f0a93b;
+  --color-data-4: #e26d8a;
+  --color-data-5: #3da655;
+  --color-data-6: #4a90e2;
+
+  /* ============================================================
+   * TYPOGRAPHY
+   * Body: Inter (OFL) — loaded via @font-face in app.css
+   * Display: Sora (OFL)
+   * Mono: JetBrains Mono (OFL)
+   * ========================================================== */
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Sora', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Menlo', monospace;
+
+  /* Type scale — 11 steps, 14px body (product density) */
+  --text-display-xl: 2.5rem; /* 40px */
+  --text-display-xl-line: 1.1;
+  --text-display-xl-weight: 600;
+  --text-display-lg: 2rem; /* 32px */
+  --text-display-lg-line: 1.15;
+  --text-display-lg-weight: 600;
+  --text-display-md: 1.5rem; /* 24px */
+  --text-display-md-line: 1.2;
+  --text-display-md-weight: 600;
+  --text-display-sm: 1.25rem; /* 20px */
+  --text-display-sm-line: 1.3;
+  --text-display-sm-weight: 600;
+
+  --text-title: 1rem; /* 16px */
+  --text-title-line: 1.4;
+  --text-title-weight: 600;
+
+  --text-body: 0.875rem; /* 14px */
+  --text-body-line: 1.5;
+  --text-body-weight: 400;
+
+  --text-body-sm: 0.8125rem; /* 13px */
+  --text-body-sm-line: 1.45;
+  --text-body-sm-weight: 400;
+
+  --text-caption: 0.75rem; /* 12px */
+  --text-caption-line: 1.4;
+  --text-caption-weight: 400;
+
+  --text-overline: 0.6875rem; /* 11px */
+  --text-overline-line: 1.4;
+  --text-overline-weight: 600;
+  --text-overline-spacing: 0.06em;
+  --text-overline-transform: uppercase;
+
+  /* ============================================================
+   * SPACING — 4px base, extended down to 2px for chrome
+   * ========================================================== */
+  --space-0: 0;
+  --space-px: 1px;
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+
+  /* ============================================================
+   * RADIUS — T-shirt sizes
+   * ========================================================== */
+  --radius-none: 0;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-full: 9999px;
+
+  /* ============================================================
+   * SHADOW / ELEVATION — 4 levels, cool tones
+   * ========================================================== */
+  --shadow-none: none;
+  --shadow-xs: 0 1px 2px rgba(15, 20, 30, 0.04);
+  --shadow-sm:
+    0 1px 3px rgba(15, 20, 30, 0.06), 0 1px 2px rgba(15, 20, 30, 0.04);
+  --shadow-md:
+    0 4px 8px rgba(15, 20, 30, 0.08), 0 2px 4px rgba(15, 20, 30, 0.04);
+  --shadow-lg:
+    0 12px 24px rgba(15, 20, 30, 0.1), 0 4px 8px rgba(15, 20, 30, 0.06);
+  --shadow-xl:
+    0 24px 48px rgba(15, 20, 30, 0.14), 0 8px 16px rgba(15, 20, 30, 0.08);
+  --shadow-focus: 0 0 0 3px var(--color-brand-tint);
+  --shadow-focus-error: 0 0 0 3px var(--color-error-tint);
+
+  /* ============================================================
+   * MOTION — 4 durations, 4 easings (Material 3 inspired)
+   * Source: research/04-subtle-animations.md
+   * ========================================================== */
+  --duration-instant: 0ms;
+  --duration-quick: 90ms;
+  --duration-short: 140ms;
+  --duration-medium: 200ms;
+  --duration-long: 320ms;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ============================================================
+   * LAYOUT
+   * ========================================================== */
+  --sidebar-width: 240px;
+  --sidebar-width-collapsed: 48px;
+  --sidebar-min: 200px;
+  --sidebar-max: 320px;
+  --topbar-height: 52px;
+  --content-max: 1440px;
+  --content-gutter: 24px;
+
+  /* ============================================================
+   * Z-INDEX — strict layering
+   * ========================================================== */
+  --z-base: 0;
+  --z-content: 1;
+  --z-sticky: 100;
+  --z-sidebar: 200;
+  --z-topbar: 300;
+  --z-dropdown: 1000;
+  --z-popover: 1100;
+  --z-modal-backdrop: 1200;
+  --z-modal: 1210;
+  --z-toast: 1300;
+  --z-tooltip: 1400;
+  --z-command: 1500;
+
+  /* ============================================================
+   * FOCUS RING
+   * ========================================================== */
+  --focus-ring:
+    0 0 0 2px var(--color-bg-surface), 0 0 0 4px var(--color-border-focus);
+}
+
+/* ============================================================
+ * DARK THEME
+ * ========================================================== */
+[data-theme='dark'] {
+  --color-bg-canvas: #0e1014;
+  --color-bg-surface: #161a21;
+  --color-bg-sunken: #0a0c10;
+  --color-bg-overlay: rgba(0, 0, 0, 0.6);
+  --color-bg-hover: #1e232c;
+  --color-bg-active: #252b36;
+  --color-bg-selected: #103a3c;
+
+  --color-ink-primary: #e8eaee;
+  --color-ink-secondary: #b8bdc9;
+  --color-ink-muted: #8a92a3;
+  --color-ink-faint: #5f6675;
+  --color-ink-inverse: #0f141e;
+  --color-ink-brand: #7fd8da;
+
+  --color-border-subtle: #252b36;
+  --color-border-default: #303845;
+  --color-border-strong: #4a5263;
+  --color-border-focus: #0bbfc2;
+
+  --color-brand-strong: #7fd8da;
+  --color-brand: #0bbfc2;
+  --color-brand-soft: #5fb8bb;
+  --color-brand-tint: #103a3c;
+  --color-brand-wash: #0a2a2c;
+
+  --color-ai-strong: #b3a6ff;
+  --color-ai: #7c5cff;
+  --color-ai-soft: #5c3fdb;
+  --color-ai-tint: #1f1a3d;
+  --color-ai-wash: #161233;
+
+  --color-success: #6fce98;
+  --color-success-tint: #0e2e1c;
+  --color-success-wash: #08180f;
+
+  --color-warning: #f0b86a;
+  --color-warning-tint: #2e1d08;
+  --color-warning-wash: #1c1205;
+
+  --color-error: #f08585;
+  --color-error-tint: #2e1010;
+  --color-error-wash: #1c0808;
+
+  --color-info: #7aa8f8;
+  --color-info-tint: #0e1a2e;
+  --color-info-wash: #08111c;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.5), 0 2px 4px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.6), 0 4px 8px rgba(0, 0, 0, 0.4);
+  --shadow-xl: 0 24px 48px rgba(0, 0, 0, 0.7), 0 8px 16px rgba(0, 0, 0, 0.5);
+  --shadow-focus: 0 0 0 3px rgba(11, 191, 194, 0.3);
+  --shadow-focus-error: 0 0 0 3px rgba(245, 133, 133, 0.3);
+}
+
+/* ============================================================
+ * REDUCED MOTION — collapse all durations to near-zero
+ * ========================================================== */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-quick: 0.001ms;
+    --duration-short: 0.001ms;
+    --duration-medium: 0.001ms;
+    --duration-long: 0.001ms;
+  }
+}
