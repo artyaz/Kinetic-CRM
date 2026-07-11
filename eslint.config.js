@@ -61,6 +61,14 @@ export default ts.config(
     },
   },
   {
+    files: ['**/*.svelte'],
+    rules: {
+      // Downgrade the custom-element rest-props check to a warning — we don't
+      // build custom elements, and shadcn-svelte components use restProps.
+      'svelte/valid-compile': 'warn',
+    },
+  },
+  {
     // Node scripts (check-bundle, etc.) — allow console, process
     files: ['scripts/**/*.js', 'scripts/**/*.mjs', 'scripts/**/*.ts'],
     languageOptions: {
