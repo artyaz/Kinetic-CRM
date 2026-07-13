@@ -1,43 +1,45 @@
 <script lang="ts">
   /**
-   * SettingsPage — tabbed settings with shadcn-style tabs.
-   * Source: research/shadcn-06-content-org.md
+   * SettingsPage — tabbed settings. Lucide icons, slim design.
    */
   import { Badge } from '$lib/components/ui/badge';
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
   import { Label } from '$lib/components/ui/label';
   import { Separator } from '$lib/components/ui/separator';
+  import { Switch } from '$lib/components/ui/switch';
   import {
     Card,
     CardContent,
     CardHeader,
     CardTitle,
   } from '$lib/components/ui/card';
+  import { ScrollArea } from '$lib/components/ui/scroll-area';
+  import { User, Building2, Plug, Bell, Shield, Check } from '@lucide/svelte';
 
   let activeTab = $state<
     'profile' | 'workspace' | 'integrations' | 'notifications' | 'security'
   >('profile');
-  let darkMode = $state(false);
   let emailNotifs = $state(true);
   let pushNotifs = $state(true);
   let weeklyDigest = $state(false);
+  let twoFA = $state(false);
 </script>
 
-<div class="settings-page">
-  <header class="page-header">
-    <h1 class="page-title">Settings</h1>
+<div class="page">
+  <header class="header">
+    <h1 class="title">Settings</h1>
   </header>
 
-  <div class="settings-body">
-    <!-- Tab sidebar -->
+  <div class="body">
     <aside class="tab-sidebar">
-      {#each [{ id: 'profile', label: 'Profile' }, { id: 'workspace', label: 'Workspace' }, { id: 'integrations', label: 'Integrations' }, { id: 'notifications', label: 'Notifications' }, { id: 'security', label: 'Security' }] as tab}
+      {#each [{ id: 'profile', label: 'Profile', icon: User }, { id: 'workspace', label: 'Workspace', icon: Building2 }, { id: 'integrations', label: 'Integrations', icon: Plug }, { id: 'notifications', label: 'Notifications', icon: Bell }, { id: 'security', label: 'Security', icon: Shield }] as tab}
         <button
           class="tab-btn"
           data-active={activeTab === tab.id}
           onclick={() => (activeTab = tab.id as typeof activeTab)}
         >
+          <tab.icon size={14} strokeWidth={1.75} />
           {tab.label}
         </button>
       {/each}
@@ -45,376 +47,300 @@
 
     <Separator orientation="vertical" />
 
-    <!-- Tab content -->
-    <main class="tab-content">
-      {#if activeTab === 'profile'}
-        <Card>
-          <CardHeader>
-            <CardTitle>Profile</CardTitle>
-          </CardHeader>
-          <CardContent class="form-grid">
-            <div class="form-row">
-              <Label for="name">Name</Label>
-              <Input id="name" value="Artem Azmiev" class="form-input" />
-            </div>
-            <div class="form-row">
-              <Label for="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                value="achmilenko58@gmail.com"
-                class="form-input"
-              />
-            </div>
-            <div class="form-row">
-              <Label for="title">Title</Label>
-              <Input id="title" value="Founder" class="form-input" />
-            </div>
-            <div class="form-row">
-              <Label for="tz">Timezone</Label>
-              <Input id="tz" value="Europe/Kiev" class="form-input" />
-            </div>
-            <div class="form-actions">
-              <Button variant="default" size="sm">Save changes</Button>
-              <Button variant="ghost" size="sm">Cancel</Button>
-            </div>
-          </CardContent>
-        </Card>
-      {:else if activeTab === 'workspace'}
-        <Card>
-          <CardHeader>
-            <CardTitle>Workspace</CardTitle>
-          </CardHeader>
-          <CardContent class="form-grid">
-            <div class="form-row">
-              <Label for="ws-name">Workspace name</Label>
-              <Input id="ws-name" value="Kinetic" class="form-input" />
-            </div>
-            <div class="form-row">
-              <Label for="ws-plan">Plan</Label>
-              <div class="plan-info">
-                <Badge variant="secondary">Free plan</Badge>
-                <Button variant="outline" size="sm">Upgrade</Button>
+    <ScrollArea class="content-area">
+      <main class="content">
+        {#if activeTab === 'profile'}
+          <Card>
+            <CardHeader><CardTitle>Profile</CardTitle></CardHeader>
+            <CardContent class="form">
+              <div class="field">
+                <Label for="name">Name</Label><Input
+                  id="name"
+                  value="Artem Azmiev"
+                />
               </div>
-            </div>
-            <div class="form-row">
-              <Label>Default currency</Label>
-              <Input value="USD" class="form-input" />
-            </div>
-            <div class="form-actions">
-              <Button variant="default" size="sm">Save</Button>
-            </div>
-          </CardContent>
-        </Card>
-      {:else if activeTab === 'integrations'}
-        <Card>
-          <CardHeader>
-            <CardTitle>Integrations</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div class="integrations-list">
-              {#each [{ name: 'Google Workspace', desc: 'Gmail, Calendar, Contacts', connected: false, icon: 'G' }, { name: 'Microsoft 365', desc: 'Outlook, Calendar', connected: false, icon: 'M' }, { name: 'Slack', desc: 'Notifications & slash commands', connected: true, icon: 'S' }, { name: 'Stripe', desc: 'Payment sync', connected: false, icon: '$' }, { name: 'Twilio', desc: 'SMS & calling', connected: false, icon: 'T' }] as integration}
-                <div class="integration-row">
-                  <div class="int-icon">{integration.icon}</div>
-                  <div class="int-info">
-                    <p class="int-name">{integration.name}</p>
-                    <p class="int-desc">{integration.desc}</p>
-                  </div>
-                  {#if integration.connected}
-                    <Badge variant="success">Connected</Badge>
-                    <Button variant="outline" size="sm">Disconnect</Button>
-                  {:else}
-                    <Button variant="outline" size="sm">Connect</Button>
-                  {/if}
-                </div>
-              {/each}
-            </div>
-          </CardContent>
-        </Card>
-      {:else if activeTab === 'notifications'}
-        <Card>
-          <CardHeader>
-            <CardTitle>Notifications</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div class="toggle-list">
-              {#each [{ label: 'Email notifications', desc: 'Receive emails when deals change, tasks are assigned, etc.', checked: emailNotifs }, { label: 'Push notifications', desc: 'Browser push for real-time updates', checked: pushNotifs }, { label: 'Weekly digest', desc: 'Summary of your workspace activity every Monday', checked: weeklyDigest }] as item}
-                <div class="toggle-row">
-                  <div class="toggle-info">
-                    <p class="toggle-label">{item.label}</p>
-                    <p class="toggle-desc">{item.desc}</p>
-                  </div>
-                  <button
-                    class="toggle-switch"
-                    data-checked={item.checked}
-                    onclick={() => {
-                      if (item.label === 'Email notifications')
-                        emailNotifs = !emailNotifs;
-                      else if (item.label === 'Push notifications')
-                        pushNotifs = !pushNotifs;
-                      else if (item.label === 'Weekly digest')
-                        weeklyDigest = !weeklyDigest;
-                    }}
-                    role="switch"
-                    aria-checked={item.checked}
-                    aria-label={item.label}
-                  >
-                    <span class="toggle-thumb"></span>
-                  </button>
-                </div>
-              {/each}
-            </div>
-          </CardContent>
-        </Card>
-      {:else if activeTab === 'security'}
-        <Card>
-          <CardHeader>
-            <CardTitle>Security</CardTitle>
-          </CardHeader>
-          <CardContent class="form-grid">
-            <div class="form-row">
-              <Label for="curr-pw">Current password</Label>
-              <Input id="curr-pw" type="password" value="" class="form-input" />
-            </div>
-            <div class="form-row">
-              <Label for="new-pw">New password</Label>
-              <Input id="new-pw" type="password" value="" class="form-input" />
-            </div>
-            <div class="form-row">
-              <Label for="confirm-pw">Confirm new password</Label>
-              <Input
-                id="confirm-pw"
-                type="password"
-                value=""
-                class="form-input"
-              />
-            </div>
-            <Separator />
-            <div class="toggle-row">
-              <div class="toggle-info">
-                <p class="toggle-label">Two-factor authentication</p>
-                <p class="toggle-desc">
-                  Add an extra layer of security to your account
-                </p>
+              <div class="field">
+                <Label for="email">Email</Label><Input
+                  id="email"
+                  type="email"
+                  value="achmilenko58@gmail.com"
+                />
               </div>
-              <button
-                class="toggle-switch"
-                data-checked={darkMode}
-                onclick={() => (darkMode = !darkMode)}
-                role="switch"
-                aria-checked={darkMode}
-                aria-label="2FA"
-              >
-                <span class="toggle-thumb"></span>
-              </button>
-            </div>
-            <div class="form-actions">
-              <Button variant="default" size="sm">Update password</Button>
-            </div>
-          </CardContent>
-        </Card>
-      {/if}
-    </main>
+              <div class="field">
+                <Label for="title">Title</Label><Input
+                  id="title"
+                  value="Founder"
+                />
+              </div>
+              <div class="field">
+                <Label for="tz">Timezone</Label><Input
+                  id="tz"
+                  value="Europe/Kiev"
+                />
+              </div>
+              <div class="actions">
+                <Button variant="default" size="sm">Save changes</Button>
+              </div>
+            </CardContent>
+          </Card>
+        {:else if activeTab === 'workspace'}
+          <Card>
+            <CardHeader><CardTitle>Workspace</CardTitle></CardHeader>
+            <CardContent class="form">
+              <div class="field">
+                <Label for="ws-name">Workspace name</Label><Input
+                  id="ws-name"
+                  value="Kinetic"
+                />
+              </div>
+              <div class="field">
+                <Label>Plan</Label>
+                <div class="plan-row">
+                  <Badge variant="secondary">Free plan</Badge>
+                  <Button variant="outline" size="sm">Upgrade</Button>
+                </div>
+              </div>
+              <div class="field">
+                <Label>Default currency</Label><Input value="USD" />
+              </div>
+              <div class="actions">
+                <Button variant="default" size="sm">Save</Button>
+              </div>
+            </CardContent>
+          </Card>
+        {:else if activeTab === 'integrations'}
+          <Card>
+            <CardHeader><CardTitle>Integrations</CardTitle></CardHeader>
+            <CardContent>
+              <div class="integrations">
+                {#each [{ name: 'Google Workspace', desc: 'Gmail, Calendar, Contacts', connected: true, icon: 'G' }, { name: 'Microsoft 365', desc: 'Outlook, Calendar', connected: false, icon: 'M' }, { name: 'Slack', desc: 'Notifications & slash commands', connected: true, icon: 'S' }, { name: 'Stripe', desc: 'Payment sync', connected: false, icon: '$' }, { name: 'Twilio', desc: 'SMS & calling', connected: false, icon: 'T' }, { name: 'Resend', desc: 'Email delivery', connected: false, icon: 'R' }] as integration}
+                  <div class="int-row">
+                    <div class="int-icon">{integration.icon}</div>
+                    <div class="int-info">
+                      <p class="int-name">{integration.name}</p>
+                      <p class="int-desc">{integration.desc}</p>
+                    </div>
+                    {#if integration.connected}
+                      <Badge variant="success"
+                        ><Check size={10} strokeWidth={2.5} /> Connected</Badge
+                      >
+                      <Button variant="outline" size="sm">Disconnect</Button>
+                    {:else}
+                      <Button variant="outline" size="sm">Connect</Button>
+                    {/if}
+                  </div>
+                {/each}
+              </div>
+            </CardContent>
+          </Card>
+        {:else if activeTab === 'notifications'}
+          <Card>
+            <CardHeader><CardTitle>Notifications</CardTitle></CardHeader>
+            <CardContent>
+              <div class="toggle-list">
+                {#each [{ label: 'Email notifications', desc: 'Receive emails for deal changes, task assignments, etc.', checked: emailNotifs, key: 'email' }, { label: 'Push notifications', desc: 'Browser push for real-time updates', checked: pushNotifs, key: 'push' }, { label: 'Weekly digest', desc: 'Summary of workspace activity every Monday', checked: weeklyDigest, key: 'digest' }] as item}
+                  <div class="toggle-row">
+                    <div class="toggle-info">
+                      <p class="toggle-label">{item.label}</p>
+                      <p class="toggle-desc">{item.desc}</p>
+                    </div>
+                    <Switch
+                      checked={item.checked}
+                      onCheckedChange={(v) => {
+                        if (item.key === 'email') emailNotifs = v;
+                        else if (item.key === 'push') pushNotifs = v;
+                        else if (item.key === 'digest') weeklyDigest = v;
+                      }}
+                    />
+                  </div>
+                  <Separator />
+                {/each}
+              </div>
+            </CardContent>
+          </Card>
+        {:else if activeTab === 'security'}
+          <Card>
+            <CardHeader><CardTitle>Security</CardTitle></CardHeader>
+            <CardContent class="form">
+              <div class="field">
+                <Label for="curr-pw">Current password</Label><Input
+                  id="curr-pw"
+                  type="password"
+                />
+              </div>
+              <div class="field">
+                <Label for="new-pw">New password</Label><Input
+                  id="new-pw"
+                  type="password"
+                />
+              </div>
+              <div class="field">
+                <Label for="confirm-pw">Confirm new password</Label><Input
+                  id="confirm-pw"
+                  type="password"
+                />
+              </div>
+              <Separator />
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <p class="toggle-label">Two-factor authentication</p>
+                  <p class="toggle-desc">
+                    Add an extra layer of security to your account
+                  </p>
+                </div>
+                <Switch bind:checked={twoFA} />
+              </div>
+              <div class="actions">
+                <Button variant="default" size="sm">Update password</Button>
+              </div>
+            </CardContent>
+          </Card>
+        {/if}
+      </main>
+    </ScrollArea>
   </div>
 </div>
 
 <style>
-  .settings-page {
+  .page {
     display: flex;
     flex-direction: column;
     height: 100%;
     overflow: hidden;
   }
-
-  .page-header {
-    padding: 16px 20px 12px;
+  .header {
+    padding: 12px 16px 8px;
   }
-
-  .page-title {
-    font-size: 18px;
+  .title {
+    font-size: 15px;
     font-weight: 600;
     margin: 0;
   }
-
-  .settings-body {
+  .body {
     flex: 1;
     display: flex;
     min-height: 0;
-    padding: 0 20px 20px;
-    gap: 0;
   }
-
   .tab-sidebar {
     width: 160px;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding-right: 16px;
+    gap: 1px;
+    padding: 0 12px;
   }
-
   .tab-btn {
-    text-align: left;
-    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
     font-size: 13px;
     font-weight: 500;
     color: hsl(var(--muted-foreground));
-    border-radius: 6px;
-    transition:
-      background-color 90ms,
-      color 90ms;
+    border-radius: 5px;
+    transition: background-color 90ms;
+    text-align: left;
   }
-
   .tab-btn:hover {
     background: hsl(var(--secondary));
     color: hsl(var(--foreground));
   }
-
   .tab-btn[data-active='true'] {
     background: hsl(var(--accent));
     color: hsl(var(--accent-foreground));
   }
-
-  .tab-content {
+  .content-area {
     flex: 1;
-    overflow-y: auto;
-    padding-left: 20px;
     min-width: 0;
   }
-
-  :global(.form-grid) {
+  .content {
+    padding: 16px;
+    max-width: 700px;
+  }
+  :global(.form) {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
   }
-
-  .form-row {
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field :global(input) {
+    max-width: 360px;
+  }
+  .plan-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .actions {
+    display: flex;
+    gap: 4px;
+    padding-top: 4px;
+  }
+  .integrations {
     display: flex;
     flex-direction: column;
     gap: 6px;
   }
-
-  :global(.form-input) {
-    max-width: 360px;
-  }
-
-  .plan-info {
+  .int-row {
     display: flex;
     align-items: center;
     gap: 10px;
-  }
-
-  .form-actions {
-    display: flex;
-    gap: 6px;
-    padding-top: 8px;
-  }
-
-  /* Integrations */
-  .integrations-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .integration-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
     padding: 10px;
     border: 1px solid hsl(var(--border));
-    border-radius: 8px;
+    border-radius: 6px;
   }
-
   .int-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
+    width: 32px;
+    height: 32px;
+    border-radius: 5px;
     background: hsl(var(--muted));
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 700;
-    font-size: 14px;
-    color: hsl(var(--foreground));
+    font-size: 13px;
     flex-shrink: 0;
   }
-
   .int-info {
     flex: 1;
     min-width: 0;
   }
-
   .int-name {
     font-size: 13px;
     font-weight: 600;
-    margin: 0 0 2px;
+    margin: 0 0 1px;
   }
-
   .int-desc {
-    font-size: 12px;
+    font-size: 11px;
     color: hsl(var(--muted-foreground));
     margin: 0;
   }
-
-  /* Toggle list */
   .toggle-list {
     display: flex;
     flex-direction: column;
   }
-
   .toggle-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 0;
+    padding: 10px 0;
     gap: 16px;
   }
-
   .toggle-info {
     flex: 1;
   }
-
   .toggle-label {
     font-size: 13px;
     font-weight: 500;
-    color: hsl(var(--foreground));
     margin: 0 0 2px;
   }
-
   .toggle-desc {
     font-size: 12px;
     color: hsl(var(--muted-foreground));
     margin: 0;
-  }
-
-  .toggle-switch {
-    position: relative;
-    width: 36px;
-    height: 20px;
-    background: hsl(var(--border));
-    border-radius: 9999px;
-    transition: background-color 140ms;
-    flex-shrink: 0;
-  }
-
-  .toggle-switch[data-checked='true'] {
-    background: hsl(var(--primary));
-  }
-
-  .toggle-thumb {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 16px;
-    height: 16px;
-    background: hsl(var(--card));
-    border-radius: 50%;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    transition: transform 140ms cubic-bezier(0.2, 0, 0, 1);
-  }
-
-  .toggle-switch[data-checked='true'] .toggle-thumb {
-    transform: translateX(16px);
   }
 </style>
