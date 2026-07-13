@@ -1,13 +1,20 @@
 <script lang="ts">
   /**
-   * App — root component. Sets up:
-   *   - Theme (light/dark/auto) with FOUC prevention (done in index.html)
-   *   - Router with all routes registered
-   *   - App shell (sidebar + topbar + command palette) wrapping route content
-   *   - Route transitions (fade + slight slide, 120ms)
+   * App — root component. Intercom-style 4-panel island layout.
    *
-   * Source: research/03-linear-style-ux.md, research/07-svelte-vite-14kb.md,
-   *         research/10-svelte-architecture.md, research/11-convex-architecture.md
+   * Layout:
+   *   ┌────────────────────────────────────────────────────┐
+   *   │ Topbar (search + actions, 52px, full width)          │
+   *   ├──────┬───────────┬────────────────────┬────────────┤
+   *   │ Side │ List panel │ Content panel       │ Context    │
+   *   │ bar  │ (records)  │ (detail / editor)   │ (attrs)    │
+   *   │ 200px│ 360px      │ flex                │ 300px      │
+   *   └──────┴───────────┴────────────────────┴────────────┘
+   *     All panels are floating rounded cards (12px radius,
+   *     subtle shadow, 10px gaps) on a neutral canvas.
+   *
+   * Source: research/05-design-system.md, research/09-crm-ux-patterns.md,
+   *         research/shadcn-13-sidebar.md, uploaded Intercom design images
    */
   import { onMount } from 'svelte';
   import { fade, fly } from 'svelte/transition';
@@ -17,25 +24,10 @@
     router,
     type RouteDef,
   } from '$lib/router.svelte';
+  import AppShell from '$lib/components/layout/AppShell.svelte';
   import Sidebar from '$lib/components/layout/Sidebar.svelte';
   import Topbar from '$lib/components/layout/Topbar.svelte';
 
-  // CommandPalette is lazy-loaded — only fetched when first opened
-  // (keeps the initial shell chunk small)
-  let CommandPalette:
-    import('svelte').Component<{ open: boolean; onclose: () => void }> | null =
-    $state(null);
-  let commandOpen = $state(false);
-
-  $effect(() => {
-    if (commandOpen && !CommandPalette) {
-      void import('$lib/components/layout/CommandPalette.svelte').then(
-        (mod) => (CommandPalette = mod.default),
-      );
-    }
-  });
-
-  // Route components — lazy-loaded for code-splitting
   const routes: RouteDef[] = [
     {
       pattern: '/',
@@ -92,13 +84,23 @@
   let routeError: Error | null = $state(null);
   let isLoaded = $state(false);
 
-  // App shell state
   let sidebarCollapsed = $state(false);
+  let commandOpen = $state(false);
 
-  // Reactive: load the route component whenever router.current changes.
-  // Uses a per-navigation token so a stale (slow) loader cannot overwrite
-  // the component for a newer navigation — fixes the race condition where
-  // rapid nav would let an earlier promise clobber the current route.
+  // Lazy-load the CommandPalette only when first opened
+  let CommandPalette:
+    import('svelte').Component<{ open: boolean; onclose: () => void }> | null =
+    $state(null);
+
+  $effect(() => {
+    if (commandOpen && !CommandPalette) {
+      void import('$lib/components/layout/CommandPalette.svelte').then(
+        (mod) => (CommandPalette = mod.default),
+      );
+    }
+  });
+
+  // Race-condition-free route loader (per-navigation token)
   let lastPattern = '';
   let loadToken = 0;
   $effect(() => {
@@ -116,24 +118,23 @@
     route
       .loader()
       .then((mod) => {
-        if (myToken !== loadToken) return; // a newer navigation won — discard
+        if (myToken !== loadToken) return;
         routeComponent = mod.default;
         isLoaded = true;
       })
       .catch((err: unknown) => {
-        if (myToken !== loadToken) return; // a newer navigation won — discard
+        if (myToken !== loadToken) return;
         routeError = err instanceof Error ? err : new Error(String(err));
         isLoaded = true;
       });
   });
 
-  // Cmd+K to open command palette
+  // Cmd+K → command palette, Cmd+\ → toggle sidebar
   function handleKeydown(e: KeyboardEvent) {
     if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
       e.preventDefault();
       commandOpen = true;
     }
-    // Cmd+\ to toggle sidebar
     if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
       e.preventDefault();
       sidebarCollapsed = !sidebarCollapsed;
@@ -150,53 +151,56 @@
     };
   });
 
-  // Key route changes for transition
   const routeKey = $derived(router.path);
 </script>
 
-<div class="app-shell">
-  <Sidebar bind:collapsed={sidebarCollapsed} />
-
-  <div class="app-content">
+<AppShell>
+  {#snippet topbar()}
     <Topbar onOpenCommand={() => (commandOpen = true)} />
+  {/snippet}
 
-    <main class="app-main">
-      {#if routeError}
-        <div class="route-error">
-          <p>Failed to load page.</p>
-          <pre>{routeError.message}</pre>
+  {#snippet sidebar()}
+    <Sidebar bind:collapsed={sidebarCollapsed} />
+  {/snippet}
+
+  {#snippet content()}
+    {#if routeError}
+      <div class="route-error">
+        <p>Failed to load page.</p>
+        <pre>{routeError.message}</pre>
+      </div>
+    {:else if !isLoaded || !routeComponent}
+      <div class="route-skeleton" aria-label="Loading">
+        <div
+          class="shimmer"
+          style="height: 20px; width: 50%; border-radius: 4px; margin-bottom: 16px;"
+        ></div>
+        <div
+          class="shimmer"
+          style="height: 14px; width: 90%; margin-bottom: 8px;"
+        ></div>
+        <div
+          class="shimmer"
+          style="height: 14px; width: 80%; margin-bottom: 8px;"
+        ></div>
+        <div class="shimmer" style="height: 14px; width: 85%;"></div>
+      </div>
+    {:else}
+      {#key routeKey}
+        <div
+          class="route-transition"
+          in:fly={{ y: 6, duration: 140, delay: 40 }}
+          out:fade={{ duration: 0 }}
+        >
+          {#if routeComponent}
+            {@const Component = routeComponent}
+            <Component {...router.params} />
+          {/if}
         </div>
-      {:else if !isLoaded || !routeComponent}
-        <div class="route-skeleton" aria-label="Loading">
-          <div
-            class="shimmer"
-            style="height: 24px; width: 60%; border-radius: 4px;"
-          ></div>
-          <div
-            class="shimmer"
-            style="height: 16px; width: 90%; margin-top: 12px;"
-          ></div>
-          <div
-            class="shimmer"
-            style="height: 16px; width: 80%; margin-top: 8px;"
-          ></div>
-        </div>
-      {:else}
-        {#key routeKey}
-          <div
-            in:fly={{ y: 8, duration: 140, delay: 60 }}
-            out:fade={{ duration: 0 }}
-          >
-            {#if routeComponent}
-              {@const Component = routeComponent}
-              <Component {...router.params} />
-            {/if}
-          </div>
-        {/key}
-      {/if}
-    </main>
-  </div>
-</div>
+      {/key}
+    {/if}
+  {/snippet}
+</AppShell>
 
 {#if CommandPalette}
   {@const Cmd = CommandPalette}
@@ -204,49 +208,19 @@
 {/if}
 
 <style>
-  .app-shell {
-    display: flex;
-    min-height: 100vh;
-    min-height: 100dvh;
-    background: var(--color-bg-canvas);
-  }
-
-  .app-content {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .app-main {
-    flex: 1;
-    padding: var(--space-6) var(--content-gutter);
-    max-width: var(--content-max);
-    width: 100%;
-    margin: 0 auto;
-  }
-
   .route-skeleton {
-    padding: var(--space-6) 0;
-    max-width: 600px;
+    padding: 24px;
   }
 
   .route-error {
-    padding: var(--space-6);
-    color: var(--color-error);
+    padding: 24px;
+    color: hsl(var(--destructive));
   }
   .route-error pre {
-    margin-top: var(--space-2);
+    margin-top: 8px;
     font-family: var(--font-mono);
-    font-size: var(--text-caption);
-    color: var(--color-ink-muted);
+    font-size: 12px;
+    color: hsl(var(--muted-foreground));
     white-space: pre-wrap;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    :global(.app-shell *) {
-      transition: none !important;
-      animation: none !important;
-    }
   }
 </style>

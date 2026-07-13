@@ -1,483 +1,568 @@
 <script lang="ts">
   /**
-   * ContactDetailPage — three-pane layout: sub-nav + main + key-fields sidebar.
-   *
-   * UX (research/09-crm-ux-patterns.md):
-   *   - Activity timeline (reverse-chronological)
-   *   - Sidebar with key fields + quick edit
-   *   - Tabs for related records (deals, tasks, files)
-   *   - Back to list
+   * ContactDetailPage — tabbed detail. Lucide icons, slim design.
+   * Tabs: Overview, Activity, Notes, Tasks, Deals.
    */
   import Link from '$lib/components/layout/Link.svelte';
   import { navigate } from '$lib/router.svelte';
-  import Avatar from '$lib/components/feedback/Avatar.svelte';
-  import Badge from '$lib/components/feedback/Badge.svelte';
-  import Button from '$lib/components/buttons/Button.svelte';
+  import { Avatar } from '$lib/components/ui/avatar';
+
+  import { Button } from '$lib/components/ui/button';
+  import { Badge } from '$lib/components/ui/badge';
+  import { ScrollArea } from '$lib/components/ui/scroll-area';
+  import {
+    ArrowLeft,
+    MoreHorizontal,
+    Mail,
+    Phone,
+    MapPin,
+    Check,
+  } from '@lucide/svelte';
   import {
     getContact,
     getCompany,
-    deals,
+    getDealsForContact,
+    getActivities,
+    getNotes,
+    getTasks,
     formatRelativeTime,
-  } from '$lib/stores/mock-data.svelte';
+    formatCurrency,
+    formatDueDate,
+  } from '$lib/stores/data';
 
   interface Props {
     id: string;
   }
-
   let { id }: Props = $props();
 
   const contact = $derived(getContact(id));
   const company = $derived(
     contact?.companyId ? getCompany(contact.companyId) : undefined,
   );
-  const contactDeals = $derived(deals.filter((d) => d.primaryContactId === id));
+  const contactDeals = $derived(contact ? getDealsForContact(contact._id) : []);
+  const contactActivities = $derived(
+    contact ? getActivities('contact', contact._id) : [],
+  );
+  const contactNotes = $derived(
+    contact ? getNotes('contact', contact._id) : [],
+  );
+  const contactTasks = $derived(
+    contact ? getTasks('contact', contact._id) : [],
+  );
+  let activeTab = $state<'overview' | 'activity' | 'notes' | 'tasks' | 'deals'>(
+    'overview',
+  );
+
+  const activityTypeConfig: Record<string, { color: string; label: string }> = {
+    email: { color: '#2563eb', label: 'Email' },
+    call: { color: '#0bbfc2', label: 'Call' },
+    meeting: { color: '#7c5cff', label: 'Meeting' },
+    note: { color: '#d97706', label: 'Note' },
+    task: { color: '#16a34a', label: 'Task' },
+    stage_change: { color: '#7c5cff', label: 'Stage' },
+  };
 </script>
 
-<svelte:head>
-  <title
+<svelte:head
+  ><title
     >{contact
       ? `${contact.fullName} · Kinetic-CRM`
       : 'Contact · Kinetic-CRM'}</title
-  >
-</svelte:head>
+  ></svelte:head
+>
 
 {#if !contact}
   <div class="not-found">
     <h1>Contact not found</h1>
-    <p class="muted">This contact may have been deleted.</p>
-    <Link href="/contacts">
-      <Button variant="secondary">Back to contacts</Button>
-    </Link>
+    <Button variant="outline" onclick={() => navigate('/contacts')}
+      >Back to contacts</Button
+    >
   </div>
 {:else}
-  <section class="page">
-    <header class="page-header">
-      <button
-        class="back-btn"
-        onclick={() => navigate('/contacts')}
-        aria-label="Back to contacts"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          width="16"
-          height="16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
+  <div class="detail">
+    <header class="header">
+      <div class="header-left">
+        <button
+          class="back-btn"
+          onclick={() => navigate('/contacts')}
+          aria-label="Back"
         >
-          <path d="M19 12H5M12 19l-7-7 7-7" />
-        </svg>
-        Contacts
-      </button>
-
-      <div class="header-actions">
-        <Button variant="ghost" size="sm">Delete</Button>
-        <Button variant="primary" size="sm">Edit</Button>
+          <ArrowLeft size={15} strokeWidth={1.75} />
+        </button>
+        <Avatar name={contact.fullName} size="md" />
+        <div class="identity">
+          <h1 class="name">{contact.fullName}</h1>
+          <p class="meta">
+            {#if contact.title}{contact.title}{/if}
+            {#if company}<span class="dot">·</span>{company.name}{/if}
+          </p>
+        </div>
+      </div>
+      <div class="actions">
+        <Button variant="ghost" size="icon"
+          ><MoreHorizontal size={15} strokeWidth={1.75} /></Button
+        >
+        <Button variant="outline" size="sm">Edit</Button>
       </div>
     </header>
 
-    <div class="layout">
-      <!-- Main column -->
-      <div class="main-col">
-        <div class="identity">
-          <Avatar name={contact.fullName} size="lg" />
-          <div class="identity-info">
-            <h1>{contact.fullName}</h1>
-            {#if contact.title}
-              <p class="muted">
-                {contact.title}{#if company}
-                  · {company.name}{/if}
-              </p>
-            {/if}
-            <div class="badges">
-              {#if contact.lastActivityAt}
-                <Badge variant="success" dot>
-                  Active {formatRelativeTime(contact.lastActivityAt)}
-                </Badge>
+    <div class="tabs-bar">
+      {#each [['overview', 'Overview'], ['activity', `Activity (${contactActivities.length})`], ['notes', `Notes (${contactNotes.length})`], ['tasks', `Tasks (${contactTasks.length})`], ['deals', `Deals (${contactDeals.length})`]] as [key, label]}
+        <button
+          class="tab"
+          data-active={activeTab === key}
+          onclick={() => (activeTab = key as typeof activeTab)}
+        >
+          {label}
+        </button>
+      {/each}
+    </div>
+
+    <ScrollArea class="content-area">
+      <div class="content">
+        {#if activeTab === 'overview'}
+          <div class="info-cards">
+            <div class="info-card">
+              <p class="card-label">Contact</p>
+              <div class="info-row">
+                <Mail size={13} strokeWidth={1.75} class="info-icon" />
+                <span>{contact.email ?? '—'}</span>
+              </div>
+              <div class="info-row">
+                <Phone size={13} strokeWidth={1.75} class="info-icon" />
+                <span>{contact.phone ?? '—'}</span>
+              </div>
+              <div class="info-row">
+                <MapPin size={13} strokeWidth={1.75} class="info-icon" />
+                <span
+                  >{[contact.city, contact.state, contact.country]
+                    .filter(Boolean)
+                    .join(', ') || '—'}</span
+                >
+              </div>
+            </div>
+            <div class="info-card">
+              <p class="card-label">Company</p>
+              {#if company}
+                <Link href={`/companies/${company._id}`} class="company-link">
+                  {company.name}
+                </Link>
+                <p class="company-meta">{company.industry} · {company.size}</p>
               {:else}
-                <Badge variant="default" dot>No recent activity</Badge>
+                <span class="muted">No company linked</span>
               {/if}
             </div>
+            <div class="info-card">
+              <p class="card-label">Owner</p>
+              <div class="owner-row">
+                <Avatar name="Artem Azmiev" size="xs" />
+                <span>Artem Azmiev</span>
+              </div>
+              <p class="muted">
+                Created {formatRelativeTime(contact.createdAt)}
+              </p>
+            </div>
           </div>
-        </div>
-
-        <!-- Activity timeline (mock) -->
-        <div class="card">
-          <h2 class="card-title">Activity</h2>
-          <ul class="timeline">
-            <li class="timeline-item">
-              <div class="timeline-dot email" aria-hidden="true">
-                <svg
-                  viewBox="0 0 24 24"
-                  width="12"
-                  height="12"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <rect x="2" y="4" width="20" height="16" rx="2" />
-                  <path d="m22 7-10 5L2 7" />
-                </svg>
-              </div>
-              <div class="timeline-content">
-                <p class="timeline-title">Email sent</p>
-                <p class="timeline-desc">
-                  Re: Q4 platform proposal — following up on pricing.
-                </p>
-                <p class="timeline-time">
-                  {formatRelativeTime(contact.lastActivityAt ?? Date.now())}
-                </p>
-              </div>
-            </li>
-            <li class="timeline-item">
-              <div class="timeline-dot call" aria-hidden="true">
-                <svg
-                  viewBox="0 0 24 24"
-                  width="12"
-                  height="12"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path
-                    d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"
-                  />
-                </svg>
-              </div>
-              <div class="timeline-content">
-                <p class="timeline-title">Call logged</p>
-                <p class="timeline-desc">
-                  Discovery call — 24 min. Discussed use cases and timeline.
-                </p>
-                <p class="timeline-time">3 days ago</p>
-              </div>
-            </li>
-            <li class="timeline-item">
-              <div class="timeline-dot note" aria-hidden="true">
-                <svg
-                  viewBox="0 0 24 24"
-                  width="12"
-                  height="12"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path
-                    d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
-                  />
-                  <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
-                </svg>
-              </div>
-              <div class="timeline-content">
-                <p class="timeline-title">Note added</p>
-                <p class="timeline-desc">
-                  Interested in enterprise tier. Needs SSO + audit logs.
-                </p>
-                <p class="timeline-time">1 week ago</p>
-              </div>
-            </li>
-          </ul>
-        </div>
-
-        <!-- Related deals -->
-        {#if contactDeals.length > 0}
-          <div class="card">
-            <h2 class="card-title">Deals ({contactDeals.length})</h2>
-            <ul class="deals-list">
-              {#each contactDeals as deal (deal._id)}
-                <li>
-                  <Link href={`/deals/${deal._id}`} class="deal-row">
-                    <span class="deal-name">{deal.name}</span>
-                    <span class="deal-amount"
-                      >${(deal.amount / 100).toLocaleString()}</span
+        {:else if activeTab === 'activity'}
+          <div class="timeline">
+            {#each contactActivities as activity (activity._id)}
+              {@const cfg = activityTypeConfig[activity.type] ?? {
+                color: '#888',
+                label: 'Activity',
+              }}
+              <div class="timeline-item">
+                <div class="timeline-dot" style="background: {cfg.color}"></div>
+                <div class="timeline-content">
+                  <div class="timeline-top">
+                    <span class="timeline-title"
+                      >{activity.subject ?? cfg.label}</span
                     >
-                  </Link>
-                </li>
-              {/each}
-            </ul>
+                    <span class="timeline-time"
+                      >{formatRelativeTime(activity.occurredAt)}</span
+                    >
+                  </div>
+                  <p class="timeline-desc">{activity.body}</p>
+                  <span class="timeline-type">{cfg.label}</span>
+                </div>
+              </div>
+            {/each}
+            {#if contactActivities.length === 0}<p class="empty">
+                No activity yet.
+              </p>{/if}
+          </div>
+        {:else if activeTab === 'notes'}
+          <div class="notes-list">
+            {#each contactNotes as note (note._id)}
+              <div class="note-card" data-pinned={note.pinned}>
+                <p class="note-body">{note.body}</p>
+                <p class="note-meta">{formatRelativeTime(note.createdAt)}</p>
+              </div>
+            {/each}
+            {#if contactNotes.length === 0}<p class="empty">
+                No notes yet.
+              </p>{/if}
+          </div>
+        {:else if activeTab === 'tasks'}
+          <div class="tasks-list">
+            {#each contactTasks as task (task._id)}
+              <div class="task-item">
+                <button class="check" data-done={task.status === 'done'}>
+                  {#if task.status === 'done'}<Check
+                      size={11}
+                      strokeWidth={2.5}
+                    />{/if}
+                </button>
+                <span class="task-title" data-done={task.status === 'done'}
+                  >{task.title}</span
+                >
+                {#if task.dueDate}<span class="task-due"
+                    >{formatDueDate(task.dueDate)}</span
+                  >{/if}
+                <Badge
+                  variant={task.priority === 'urgent'
+                    ? 'destructive'
+                    : task.priority === 'high'
+                      ? 'warning'
+                      : 'secondary'}>{task.priority}</Badge
+                >
+              </div>
+            {/each}
+            {#if contactTasks.length === 0}<p class="empty">
+                No tasks yet.
+              </p>{/if}
+          </div>
+        {:else if activeTab === 'deals'}
+          <div class="deals-list">
+            {#each contactDeals as deal (deal._id)}
+              <Link href={`/deals/${deal._id}`} class="deal-row">
+                <span class="deal-name">{deal.name}</span>
+                <span class="deal-amount">{formatCurrency(deal.amount)}</span>
+              </Link>
+            {/each}
+            {#if contactDeals.length === 0}<p class="empty">
+                No deals yet.
+              </p>{/if}
           </div>
         {/if}
       </div>
-
-      <!-- Sidebar: key fields -->
-      <aside class="sidebar-col">
-        <div class="card">
-          <h2 class="card-title">Details</h2>
-          <dl class="fields">
-            <div class="field">
-              <dt>Email</dt>
-              <dd>
-                {#if contact.email}<a
-                    href={`mailto:${contact.email}`}
-                    class="field-link">{contact.email}</a
-                  >{:else}<span class="muted">—</span>{/if}
-              </dd>
-            </div>
-            <div class="field">
-              <dt>Phone</dt>
-              <dd>{contact.phone ?? '—'}</dd>
-            </div>
-            <div class="field">
-              <dt>Title</dt>
-              <dd>{contact.title ?? '—'}</dd>
-            </div>
-            <div class="field">
-              <dt>Company</dt>
-              <dd>
-                {#if company}<Link
-                    href={`/companies/${company._id}`}
-                    class="field-link">{company.name}</Link
-                  >{:else}<span class="muted">—</span>{/if}
-              </dd>
-            </div>
-            <div class="field">
-              <dt>Owner</dt>
-              <dd>Artem Azmiev</dd>
-            </div>
-            <div class="field">
-              <dt>Created</dt>
-              <dd>{formatRelativeTime(contact.createdAt)}</dd>
-            </div>
-          </dl>
-        </div>
-      </aside>
-    </div>
-  </section>
+    </ScrollArea>
+  </div>
 {/if}
 
 <style>
-  .page {
+  .detail {
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
+    height: 100%;
+    overflow: hidden;
   }
-
-  .page-header {
+  .header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-4);
+    padding: 10px 16px;
+    border-bottom: 1px solid hsl(var(--border));
   }
-
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
   .back-btn {
     display: flex;
     align-items: center;
-    gap: var(--space-1-5);
-    color: var(--color-ink-muted);
-    font-size: var(--text-body-sm);
-    font-weight: 500;
-    padding: var(--space-1) var(--space-2);
-    margin-left: calc(-1 * var(--space-2));
-    border-radius: var(--radius-sm);
-    transition:
-      color var(--duration-quick) var(--ease-standard),
-      background-color var(--duration-quick) var(--ease-standard);
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 5px;
+    color: hsl(var(--muted-foreground));
+    transition: background-color 90ms;
   }
-
   .back-btn:hover {
-    color: var(--color-ink-primary);
-    background: var(--color-bg-hover);
+    background: hsl(var(--secondary));
+    color: hsl(var(--foreground));
   }
-
-  .header-actions {
+  .identity {
+    flex: 1;
+    min-width: 0;
+  }
+  .name {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .meta {
+    font-size: 12px;
+    color: hsl(var(--muted-foreground));
+    margin: 0;
     display: flex;
-    gap: var(--space-2);
+    align-items: center;
+    gap: 4px;
   }
-
-  .layout {
+  .dot {
+    opacity: 0.5;
+  }
+  .actions {
+    display: flex;
+    gap: 4px;
+  }
+  .tabs-bar {
+    display: flex;
+    gap: 0;
+    padding: 0 16px;
+    border-bottom: 1px solid hsl(var(--border));
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    color: hsl(var(--muted-foreground));
+    border-bottom: 2px solid transparent;
+    transition: color 90ms;
+    white-space: nowrap;
+  }
+  .tab[data-active='true'] {
+    color: hsl(var(--foreground));
+    border-bottom-color: hsl(var(--primary));
+  }
+  .content-area {
+    flex: 1;
+    min-height: 0;
+  }
+  .content {
+    padding: 16px;
+  }
+  .info-cards {
     display: grid;
-    grid-template-columns: 1fr 320px;
-    gap: var(--space-5);
-    align-items: start;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    max-width: 800px;
   }
-
-  @media (max-width: 900px) {
-    .layout {
+  @media (max-width: 700px) {
+    .info-cards {
       grid-template-columns: 1fr;
     }
   }
-
-  .main-col {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
+  .info-card {
+    padding: 12px;
+    border: 1px solid hsl(var(--border));
+    border-radius: 6px;
   }
-
-  .identity {
+  .card-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: hsl(var(--muted-foreground));
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 0 0 8px;
+  }
+  .info-row {
     display: flex;
     align-items: center;
-    gap: var(--space-4);
-    padding: var(--space-2) 0;
+    gap: 6px;
+    font-size: 12px;
+    margin-bottom: 4px;
   }
-
-  .identity-info h1 {
-    font-size: var(--text-display-sm);
-    margin: 0 0 var(--space-1);
+  :global(.info-icon) {
+    color: hsl(var(--muted-foreground));
+    flex-shrink: 0;
   }
-
-  .muted {
-    color: var(--color-ink-muted);
-    font-size: var(--text-body-sm);
+  :global(.company-link) {
+    font-size: 13px;
+    font-weight: 500;
+    color: hsl(var(--primary));
+    text-decoration: none;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .company-meta {
+    font-size: 11px;
+    color: hsl(var(--muted-foreground));
     margin: 0;
   }
-
-  .badges {
+  .muted {
+    font-size: 12px;
+    color: hsl(var(--muted-foreground));
+  }
+  .owner-row {
     display: flex;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    margin-bottom: 4px;
   }
-
-  .card {
-    background: var(--color-bg-surface);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-md);
-    padding: var(--space-5);
-  }
-
-  .card-title {
-    font-size: var(--text-title);
-    font-weight: 600;
-    margin: 0 0 var(--space-4);
-  }
-
   .timeline {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: 0;
+    max-width: 700px;
   }
-
   .timeline-item {
     display: flex;
-    gap: var(--space-3);
+    gap: 12px;
+    padding-bottom: 16px;
+    position: relative;
   }
-
+  .timeline-item:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 16px;
+    bottom: 0;
+    width: 1px;
+    background: hsl(var(--border));
+  }
   .timeline-dot {
     flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    border-radius: var(--radius-full);
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    margin-top: 3px;
+    z-index: 1;
+  }
+  .timeline-content {
+    flex: 1;
+    min-width: 0;
+  }
+  .timeline-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+  .timeline-title {
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .timeline-time {
+    font-size: 11px;
+    color: hsl(var(--muted-foreground));
+    flex-shrink: 0;
+  }
+  .timeline-desc {
+    font-size: 12px;
+    color: hsl(var(--muted-foreground));
+    margin: 0 0 2px;
+  }
+  .timeline-type {
+    font-size: 10px;
+    color: hsl(var(--muted-foreground));
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .notes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 700px;
+  }
+  .note-card {
+    padding: 12px;
+    border: 1px solid hsl(var(--border));
+    border-radius: 6px;
+  }
+  .note-card[data-pinned='true'] {
+    border-color: hsl(var(--primary));
+    background: hsl(var(--accent));
+  }
+  .note-body {
+    font-size: 13px;
+    margin: 0 0 4px;
+  }
+  .note-meta {
+    font-size: 11px;
+    color: hsl(var(--muted-foreground));
+    margin: 0;
+  }
+  .tasks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 700px;
+  }
+  .task-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 5px;
+  }
+  .task-item:hover {
+    background: hsl(var(--secondary));
+  }
+  .check {
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid hsl(var(--border));
+    border-radius: 3px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--color-ink-inverse);
+    color: white;
   }
-
-  .timeline-dot.email {
-    background: var(--color-info);
+  .check[data-done='true'] {
+    background: hsl(var(--primary));
+    border-color: hsl(var(--primary));
   }
-  .timeline-dot.call {
-    background: var(--color-brand);
-  }
-  .timeline-dot.note {
-    background: var(--color-warning);
-  }
-
-  .timeline-content {
+  .task-title {
     flex: 1;
+    font-size: 13px;
   }
-
-  .timeline-title {
-    font-size: var(--text-body-sm);
-    font-weight: 600;
-    color: var(--color-ink-primary);
-    margin: 0 0 2px;
+  .task-title[data-done='true'] {
+    text-decoration: line-through;
+    color: hsl(var(--muted-foreground));
   }
-
-  .timeline-desc {
-    font-size: var(--text-body-sm);
-    color: var(--color-ink-secondary);
-    margin: 0 0 var(--space-1);
+  .task-due {
+    font-size: 11px;
+    color: hsl(var(--muted-foreground));
   }
-
-  .timeline-time {
-    font-size: var(--text-caption);
-    color: var(--color-ink-faint);
-    margin: 0;
-  }
-
   .deals-list {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: 2px;
+    max-width: 700px;
   }
-
   :global(.deal-row) {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-sm);
-    transition: background-color var(--duration-quick) var(--ease-standard);
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 5px;
+    text-decoration: none;
+    color: inherit;
+    transition: background-color 90ms;
   }
-
   :global(.deal-row:hover) {
-    background: var(--color-bg-hover);
+    background: hsl(var(--secondary));
   }
-
   .deal-name {
-    color: var(--color-ink-primary);
-    font-size: var(--text-body-sm);
+    font-size: 13px;
     font-weight: 500;
   }
-
   .deal-amount {
-    color: var(--color-ink-secondary);
-    font-size: var(--text-body-sm);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .sidebar-col {
-    position: sticky;
-    top: calc(var(--topbar-height) + var(--space-4));
-  }
-
-  .fields {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .field dt {
-    font-size: var(--text-overline);
+    font-size: 13px;
     font-weight: 600;
-    color: var(--color-ink-faint);
-    text-transform: uppercase;
-    letter-spacing: var(--text-overline-spacing);
+    color: hsl(var(--primary));
   }
-
-  .field dd {
-    font-size: var(--text-body-sm);
-    color: var(--color-ink-primary);
-    margin: 0;
-    word-break: break-word;
+  .empty {
+    font-size: 13px;
+    color: hsl(var(--muted-foreground));
+    padding: 24px 0;
+    text-align: center;
   }
-
-  .field-link {
-    color: var(--color-ink-brand);
-  }
-
   .not-found {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    text-align: center;
-    padding: var(--space-12);
-    gap: var(--space-2);
+    height: 100%;
+    gap: 12px;
+  }
+  .not-found h1 {
+    font-size: 15px;
+    margin: 0;
   }
 </style>

@@ -1,146 +1,130 @@
 <script lang="ts">
   /**
-   * Topbar — sticky top bar with search, notifications, user menu.
+   * Topbar — slim 48px bar. Lucide icons, hairline border.
    */
-  import Avatar from '$lib/components/feedback/Avatar.svelte';
+  import { Avatar } from '$lib/components/ui/avatar';
+  import { Search, Bell, HelpCircle } from '@lucide/svelte';
 
   interface Props {
     onOpenCommand?: () => void;
+    title?: string;
   }
 
-  let { onOpenCommand }: Props = $props();
+  let { onOpenCommand, title }: Props = $props();
 </script>
 
-<header class="topbar">
-  <button
-    class="search-trigger"
-    onclick={onOpenCommand}
-    aria-label="Open command palette"
-  >
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="11" cy="11" r="8" />
-      <path d="m21 21-4.35-4.35" />
-    </svg>
-    <span class="search-placeholder">Search or jump to…</span>
+<div class="topbar-inner">
+  <div class="left">
+    {#if title}
+      <h1 class="title">{title}</h1>
+    {:else}
+      <div class="ws-pill">
+        <span class="dot"></span>
+        Kinetic
+      </div>
+    {/if}
+  </div>
+
+  <button class="search-trigger" onclick={onOpenCommand} aria-label="Search">
+    <Search size={13} strokeWidth={1.75} />
+    <span class="placeholder">Search…</span>
     <kbd class="kbd">⌘K</kbd>
   </button>
 
-  <div class="topbar-actions">
-    <button class="icon-btn" aria-label="Notifications" title="Notifications">
-      <svg
-        viewBox="0 0 24 24"
-        width="18"
-        height="18"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path
-          d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"
-        />
-      </svg>
-      <span class="dot" aria-hidden="true"></span>
+  <div class="actions">
+    <button class="icon-btn" aria-label="Notifications">
+      <Bell size={15} strokeWidth={1.75} />
+      <span class="dot-notif"></span>
     </button>
-
-    <button class="icon-btn" aria-label="Help" title="Help">
-      <svg
-        viewBox="0 0 24 24"
-        width="18"
-        height="18"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="12" r="10" />
-        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01" />
-      </svg>
+    <button class="icon-btn" aria-label="Help">
+      <HelpCircle size={15} strokeWidth={1.75} />
     </button>
-
-    <div class="divider" aria-hidden="true"></div>
-
+    <div class="divider"></div>
     <button class="user-btn" aria-label="User menu">
       <Avatar name="Artem Azmiev" size="sm" />
     </button>
   </div>
-</header>
+</div>
 
 <style>
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: var(--z-topbar);
-    height: var(--topbar-height);
-    background: var(--color-bg-surface);
-    border-bottom: 1px solid var(--color-border-subtle);
+  .topbar-inner {
     display: flex;
     align-items: center;
-    gap: var(--space-4);
-    padding: 0 var(--space-5);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    gap: 12px;
+    width: 100%;
+    height: 100%;
+    padding: 0 16px;
+  }
+
+  .left {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .title {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .ws-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    background: hsl(var(--secondary));
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: hsl(var(--primary));
   }
 
   .search-trigger {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 6px;
     flex: 1;
-    max-width: 480px;
-    height: 32px;
-    padding: 0 var(--space-3);
-    background: var(--color-bg-sunken);
+    max-width: 320px;
+    height: 28px;
+    padding: 0 8px;
+    background: hsl(var(--secondary));
     border: 1px solid transparent;
-    border-radius: var(--radius-md);
-    color: var(--color-ink-muted);
-    font-size: var(--text-body-sm);
+    border-radius: 5px;
+    color: hsl(var(--muted-foreground));
+    font-size: 12px;
     cursor: pointer;
-    transition:
-      background-color var(--duration-quick) var(--ease-standard),
-      border-color var(--duration-quick) var(--ease-standard);
+    transition: border-color 90ms;
   }
 
   .search-trigger:hover {
-    background: var(--color-bg-hover);
-    border-color: var(--color-border-default);
+    border-color: hsl(var(--border));
   }
 
-  .search-placeholder {
+  .placeholder {
     flex: 1;
     text-align: left;
   }
 
   .kbd {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px var(--space-1-5);
-    background: var(--color-bg-surface);
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--radius-xs);
     font-family: var(--font-mono);
-    font-size: var(--text-overline);
-    color: var(--color-ink-muted);
+    font-size: 10px;
+    padding: 1px 4px;
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: 3px;
   }
 
-  .topbar-actions {
+  .actions {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: 2px;
   }
 
   .icon-btn {
@@ -148,47 +132,46 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-sm);
-    color: var(--color-ink-muted);
+    width: 28px;
+    height: 28px;
+    border-radius: 5px;
+    color: hsl(var(--muted-foreground));
     transition:
-      background-color var(--duration-quick) var(--ease-standard),
-      color var(--duration-quick) var(--ease-standard);
+      background-color 90ms,
+      color 90ms;
   }
 
   .icon-btn:hover {
-    background: var(--color-bg-hover);
-    color: var(--color-ink-primary);
+    background: hsl(var(--secondary));
+    color: hsl(var(--foreground));
   }
 
-  .dot {
+  .dot-notif {
     position: absolute;
-    top: 7px;
-    right: 7px;
-    width: 6px;
-    height: 6px;
-    background: var(--color-error);
+    top: 5px;
+    right: 5px;
+    width: 5px;
+    height: 5px;
+    background: hsl(var(--destructive));
     border-radius: 50%;
-    border: 1.5px solid var(--color-bg-surface);
+    border: 1.5px solid hsl(var(--card));
   }
 
   .divider {
     width: 1px;
-    height: 20px;
-    background: var(--color-border-subtle);
-    margin: 0 var(--space-1);
+    height: 16px;
+    background: hsl(var(--border));
+    margin: 0 4px;
   }
 
   .user-btn {
     display: flex;
-    align-items: center;
-    padding: 2px;
-    border-radius: var(--radius-full);
-    transition: box-shadow var(--duration-quick) var(--ease-standard);
+    padding: 1px;
+    border-radius: 9999px;
+    transition: box-shadow 90ms;
   }
 
   .user-btn:hover {
-    box-shadow: var(--shadow-focus);
+    box-shadow: 0 0 0 1px hsl(var(--border));
   }
 </style>

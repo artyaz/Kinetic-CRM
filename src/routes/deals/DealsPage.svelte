@@ -1,17 +1,13 @@
 <script lang="ts">
   /**
-   * DealsPage — kanban pipeline view.
-   *
-   * UX (research/09-crm-ux-patterns.md):
-   *   - Vertical columns per stage
-   *   - Cards show: name, amount, contact, company, owner avatar
-   *   - Stage header: name + count + sum
-   *   - Drag-and-drop (HTML5 native — no library)
-   *   - Drop indicators
-   *   - FLIP animation for reordering (future)
+   * DealsPage — kanban pipeline. Lucide icons, slim design.
    */
   import Link from '$lib/components/layout/Link.svelte';
-  import Avatar from '$lib/components/feedback/Avatar.svelte';
+  import { Avatar } from '$lib/components/ui/avatar';
+  import { Badge } from '$lib/components/ui/badge';
+  import { Button } from '$lib/components/ui/button';
+  import { ScrollArea } from '$lib/components/ui/scroll-area';
+  import { LayoutGrid, List, Calendar, Plus } from '@lucide/svelte';
   import {
     deals as allDeals,
     stages,
@@ -19,11 +15,9 @@
     getCompany,
     formatCurrency,
     type Deal,
-  } from '$lib/stores/mock-data.svelte';
+  } from '$lib/stores/data';
 
-  // Local copy for drag-and-drop (mock — would be Convex mutation in production)
   let deals = $state<Deal[]>([...allDeals]);
-
   let draggedId: string | null = $state(null);
   let dragOverStageId: string | null = $state(null);
 
@@ -32,11 +26,9 @@
   function dealsByStage(stageId: string): Deal[] {
     return deals.filter((d) => d.stageId === stageId);
   }
-
   function stageSum(stageId: string): number {
     return dealsByStage(stageId).reduce((sum, d) => sum + d.amount, 0);
   }
-
   function handleDragStart(e: DragEvent, deal: Deal) {
     draggedId = deal._id;
     if (e.dataTransfer) {
@@ -44,64 +36,38 @@
       e.dataTransfer.setData('text/plain', deal._id);
     }
   }
-
   function handleDragOver(e: DragEvent, stageId: string) {
     e.preventDefault();
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
     dragOverStageId = stageId;
   }
-
   function handleDrop(e: DragEvent, stageId: string) {
     e.preventDefault();
-    if (draggedId) {
+    if (draggedId)
       deals = deals.map((d) => (d._id === draggedId ? { ...d, stageId } : d));
-    }
     draggedId = null;
     dragOverStageId = null;
   }
-
   function handleDragEnd() {
     draggedId = null;
     dragOverStageId = null;
   }
-
-  /**
-   * Keyboard accessibility for the kanban — HTML5 drag-and-drop only works
-   * with a mouse. Focused cards get:
-   *   - ArrowLeft / ArrowRight: move the card to the previous/next stage
-   *   - Home / End: move to first / last stage
-   *   - Delete / Backspace: not implemented (would need a confirm dialog)
-   *   - Enter: open the deal detail page
-   * The card wrapper has tabindex="0" and role="button" with an aria-label
-   * describing the current state, so screen readers announce the move.
-   */
-  function handleCardKeydown(e: KeyboardEvent, deal: Deal): void {
+  function handleCardKeydown(e: KeyboardEvent, deal: Deal) {
     const currentIdx = openStages.findIndex((s) => s._id === deal.stageId);
     if (currentIdx === -1) return;
-
     let targetIdx: number | null = null;
-    if (e.key === 'ArrowLeft') {
-      targetIdx = Math.max(0, currentIdx - 1);
-    } else if (e.key === 'ArrowRight') {
+    if (e.key === 'ArrowLeft') targetIdx = Math.max(0, currentIdx - 1);
+    else if (e.key === 'ArrowRight')
       targetIdx = Math.min(openStages.length - 1, currentIdx + 1);
-    } else if (e.key === 'Home') {
-      targetIdx = 0;
-    } else if (e.key === 'End') {
-      targetIdx = openStages.length - 1;
-    }
-
     if (targetIdx !== null && targetIdx !== currentIdx) {
       e.preventDefault();
-      const targetStage = openStages[targetIdx];
-      if (targetStage) {
+      const target = openStages[targetIdx];
+      if (target)
         deals = deals.map((d) =>
-          d._id === deal._id ? { ...d, stageId: targetStage._id } : d,
+          d._id === deal._id ? { ...d, stageId: target._id } : d,
         );
-      }
     }
   }
-
-  // Total pipeline value
   const totalPipeline = $derived(
     deals
       .filter((d) => stages.find((s) => s._id === d.stageId)?.type === 'open')
@@ -109,284 +75,279 @@
   );
 </script>
 
-<svelte:head><title>Deals · Kinetic-CRM</title></svelte:head>
-
-<section class="page">
-  <header class="page-header">
-    <div>
-      <h1>Deals</h1>
-      <p class="muted">Weighted pipeline: {formatCurrency(totalPipeline)}</p>
+<div class="page">
+  <header class="header">
+    <div class="header-left">
+      <h1 class="title">Deals</h1>
+      <span class="count">{deals.length}</span>
+      <span class="weighted">Weighted: {formatCurrency(totalPipeline)}</span>
+    </div>
+    <div class="actions">
+      <Button variant="outline" size="sm" class="view-btn"
+        ><LayoutGrid size={13} strokeWidth={1.75} /></Button
+      >
+      <Button variant="ghost" size="sm" class="view-btn"
+        ><List size={13} strokeWidth={1.75} /></Button
+      >
+      <Button variant="ghost" size="sm" class="view-btn"
+        ><Calendar size={13} strokeWidth={1.75} /></Button
+      >
+      <Button variant="default" size="sm"
+        ><Plus size={13} strokeWidth={2} />New</Button
+      >
     </div>
   </header>
 
-  <div class="kanban">
-    {#each openStages as stage (stage._id)}
-      {@const stageDeals = dealsByStage(stage._id)}
-      <div
-        class="column"
-        data-drag-over={dragOverStageId === stage._id}
-        ondragover={(e) => handleDragOver(e, stage._id)}
-        ondrop={(e) => handleDrop(e, stage._id)}
-        ondragleave={() =>
-          dragOverStageId === stage._id && (dragOverStageId = null)}
-        role="list"
-        aria-label={stage.name}
-      >
-        <header class="column-header">
-          <div class="column-title">
-            <span
-              class="stage-dot"
-              style="background: {stage.color}"
-              aria-hidden="true"
-            ></span>
-            <h2>{stage.name}</h2>
-            <span class="count">{stageDeals.length}</span>
-          </div>
-          <span class="column-sum">{formatCurrency(stageSum(stage._id))}</span>
-        </header>
-
-        <div class="column-body">
-          {#each stageDeals as deal (deal._id)}
-            {@const contact = deal.primaryContactId
-              ? getContact(deal.primaryContactId)
-              : undefined}
-            {@const company = deal.companyId
-              ? getCompany(deal.companyId)
-              : undefined}
-            <Link
-              href={`/deals/${deal._id}`}
-              class="card"
-              draggable={true}
-              ondragstart={(e: DragEvent) => handleDragStart(e, deal)}
-              ondragend={handleDragEnd}
-              onkeydown={(e: KeyboardEvent) => handleCardKeydown(e, deal)}
-              data-dragging={draggedId === deal._id}
-              role="button"
-              tabindex={0}
-              ariaLabel={`Deal: ${deal.name}, ${formatCurrency(deal.amount, deal.currency)}, in ${stage.name}. Use left and right arrow keys to move between stages.`}
-            >
-              <p class="deal-name">{deal.name}</p>
-              <p class="deal-amount">
-                {formatCurrency(deal.amount, deal.currency)}
-              </p>
-              {#if company}
-                <p class="deal-company">{company.name}</p>
-              {/if}
-              <div class="card-footer">
-                {#if contact}
-                  <div class="footer-left">
-                    <Avatar name={contact.fullName} size="xs" />
-                    <span class="contact-name">{contact.fullName}</span>
-                  </div>
-                {:else}
-                  <span></span>
-                {/if}
-                <span class="probability"
-                  >{Math.round(deal.probability * 100)}%</span
-                >
-              </div>
-            </Link>
-          {/each}
-
-          {#if stageDeals.length === 0}
-            <div class="empty-column">
-              <p>Drop deals here</p>
+  <ScrollArea orientation="horizontal" class="kanban-scroll">
+    <div class="kanban">
+      {#each openStages as stage (stage._id)}
+        {@const stageDeals = dealsByStage(stage._id)}
+        <div
+          class="stage-col"
+          data-drag-over={dragOverStageId === stage._id}
+          ondragover={(e) => handleDragOver(e, stage._id)}
+          ondrop={(e) => handleDrop(e, stage._id)}
+          ondragleave={() =>
+            dragOverStageId === stage._id && (dragOverStageId = null)}
+          role="list"
+          aria-label={stage.name}
+        >
+          <header class="stage-header">
+            <div class="stage-title">
+              <span class="stage-dot" style="background: {stage.color}"></span>
+              <span class="stage-name">{stage.name}</span>
+              <span class="stage-count">{stageDeals.length}</span>
             </div>
-          {/if}
+            <span class="stage-sum">{formatCurrency(stageSum(stage._id))}</span>
+          </header>
+          <div class="stage-body">
+            {#each stageDeals as deal (deal._id)}
+              {@const contact = deal.primaryContactId
+                ? getContact(deal.primaryContactId)
+                : undefined}
+              {@const company = deal.companyId
+                ? getCompany(deal.companyId)
+                : undefined}
+              <Link
+                href={`/deals/${deal._id}`}
+                class="deal-card"
+                draggable={true}
+                ondragstart={(e: DragEvent) => handleDragStart(e, deal)}
+                ondragend={handleDragEnd}
+                onkeydown={(e: KeyboardEvent) => handleCardKeydown(e, deal)}
+                data-dragging={draggedId === deal._id}
+                role="button"
+                tabindex={0}
+                ariaLabel={`Deal: ${deal.name}, ${formatCurrency(deal.amount, deal.currency)}, in ${stage.name}`}
+              >
+                <p class="deal-name">{deal.name}</p>
+                <p class="deal-amount">
+                  {formatCurrency(deal.amount, deal.currency)}
+                </p>
+                {#if company}<p class="deal-company">{company.name}</p>{/if}
+                <div class="card-footer">
+                  {#if contact}
+                    <div class="footer-left">
+                      <Avatar name={contact.fullName} size="xs" />
+                      <span class="contact-name">{contact.fullName}</span>
+                    </div>
+                  {:else}<span></span>{/if}
+                  <Badge variant="secondary" class="prob"
+                    >{Math.round(deal.probability * 100)}%</Badge
+                  >
+                </div>
+              </Link>
+            {/each}
+            {#if stageDeals.length === 0}
+              <div class="empty-stage"><p>Drop deals here</p></div>
+            {/if}
+          </div>
         </div>
-      </div>
-    {/each}
-  </div>
-</section>
+      {/each}
+    </div>
+  </ScrollArea>
+</div>
 
 <style>
   .page {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    height: 100%;
+    overflow: hidden;
   }
-
-  .page-header {
+  .header {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
-    gap: var(--space-4);
+    padding: 12px 16px 8px;
   }
-
-  h1 {
-    font-size: var(--text-display-md);
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .title {
+    font-size: 15px;
+    font-weight: 600;
     margin: 0;
   }
-
-  .muted {
-    color: var(--color-ink-muted);
-    font-size: var(--text-body-sm);
-    margin: 0;
+  .count {
+    font-size: 12px;
+    color: hsl(var(--muted-foreground));
   }
-
+  .weighted {
+    font-size: 11px;
+    color: hsl(var(--muted-foreground));
+    margin-left: 4px;
+  }
+  .actions {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  :global(.view-btn) {
+    padding: 0 !important;
+    width: 28px;
+    height: 28px;
+  }
+  .kanban-scroll {
+    flex: 1;
+    min-height: 0;
+  }
   .kanban {
     display: flex;
-    gap: var(--space-3);
-    overflow-x: auto;
-    padding-bottom: var(--space-4);
-    min-height: 60vh;
+    gap: 8px;
+    padding: 0 16px 16px;
+    min-height: 100%;
   }
-
-  .column {
-    flex: 0 0 280px;
-    background: var(--color-bg-sunken);
-    border-radius: var(--radius-md);
-    padding: var(--space-3);
+  .stage-col {
+    flex: 0 0 260px;
+    background: hsl(var(--muted));
+    border-radius: 6px;
+    padding: 8px;
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    transition: background-color var(--duration-quick) var(--ease-standard);
+    gap: 4px;
+    transition: background-color 90ms;
   }
-
-  .column[data-drag-over='true'] {
-    background: var(--color-bg-selected);
+  .stage-col[data-drag-over='true'] {
+    background: hsl(var(--accent));
   }
-
-  .column-header {
+  .stage-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--space-1) var(--space-2) var(--space-2);
+    padding: 4px 4px 6px;
   }
-
-  .column-title {
+  .stage-title {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 5px;
   }
-
   .stage-dot {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
   }
-
-  .column-title h2 {
-    font-size: var(--text-body-sm);
+  .stage-name {
+    font-size: 12px;
     font-weight: 600;
-    color: var(--color-ink-primary);
-    margin: 0;
   }
-
-  .count {
-    font-size: var(--text-caption);
-    color: var(--color-ink-muted);
-    background: var(--color-bg-surface);
-    padding: 1px 6px;
-    border-radius: var(--radius-full);
+  .stage-count {
+    font-size: 10px;
+    color: hsl(var(--muted-foreground));
+    background: hsl(var(--card));
+    padding: 0 5px;
+    height: 14px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
   }
-
-  .column-sum {
-    font-size: var(--text-caption);
-    color: var(--color-ink-muted);
+  .stage-sum {
+    font-size: 10px;
+    color: hsl(var(--muted-foreground));
     font-variant-numeric: tabular-nums;
   }
-
-  .column-body {
+  .stage-body {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: 4px;
     flex: 1;
-    min-height: 100px;
+    min-height: 60px;
   }
-
-  :global(.card) {
+  :global(.deal-card) {
     display: block;
-    background: var(--color-bg-surface);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-sm);
-    padding: var(--space-3);
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: 5px;
+    padding: 8px;
+    text-decoration: none;
     cursor: grab;
     transition:
-      box-shadow var(--duration-quick) var(--ease-standard),
-      opacity var(--duration-quick) var(--ease-standard),
-      transform var(--duration-quick) var(--ease-standard);
-    text-decoration: none;
+      border-color 90ms,
+      opacity 90ms;
   }
-
-  :global(.card:hover) {
-    box-shadow: var(--shadow-md);
-    transform: translateY(-1px);
+  :global(.deal-card:hover) {
+    border-color: hsl(var(--muted-foreground));
   }
-
-  /* Keyboard focus ring — pairs with tabindex="0" for a11y */
-  :global(.card:focus-visible) {
+  :global(.deal-card:focus-visible) {
     outline: none;
-    box-shadow: var(--focus-ring), var(--shadow-md);
+    border-color: hsl(var(--primary));
   }
-
-  :global(.card[data-dragging='true']) {
-    opacity: 0.5;
+  :global(.deal-card[data-dragging='true']) {
+    opacity: 0.4;
     cursor: grabbing;
   }
-
   .deal-name {
-    font-size: var(--text-body-sm);
+    font-size: 12px;
     font-weight: 600;
-    color: var(--color-ink-primary);
-    margin: 0 0 var(--space-1);
+    margin: 0 0 3px;
     line-height: 1.3;
   }
-
   .deal-amount {
-    font-size: var(--text-body);
+    font-size: 13px;
     font-weight: 600;
-    color: var(--color-ink-brand);
-    margin: 0 0 var(--space-1);
+    color: hsl(var(--primary));
+    margin: 0 0 1px;
     font-variant-numeric: tabular-nums;
   }
-
   .deal-company {
-    font-size: var(--text-caption);
-    color: var(--color-ink-muted);
-    margin: 0 0 var(--space-2);
+    font-size: 10px;
+    color: hsl(var(--muted-foreground));
+    margin: 0 0 6px;
   }
-
   .card-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-top: var(--space-2);
-    border-top: 1px solid var(--color-border-subtle);
+    padding-top: 5px;
+    border-top: 1px solid hsl(var(--border));
   }
-
   .footer-left {
     display: flex;
     align-items: center;
-    gap: var(--space-1-5);
+    gap: 4px;
     min-width: 0;
   }
-
   .contact-name {
-    font-size: var(--text-caption);
-    color: var(--color-ink-secondary);
+    font-size: 10px;
+    color: hsl(var(--muted-foreground));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-
-  .probability {
-    font-size: var(--text-overline);
+  :global(.prob) {
+    font-size: 9px;
     font-weight: 600;
-    color: var(--color-ink-muted);
-    background: var(--color-bg-sunken);
-    padding: 2px 6px;
-    border-radius: var(--radius-full);
   }
-
-  .empty-column {
+  .empty-stage {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: var(--space-6);
-    color: var(--color-ink-faint);
-    font-size: var(--text-caption);
-    border: 1px dashed var(--color-border-default);
-    border-radius: var(--radius-sm);
+    padding: 20px;
+    color: hsl(var(--muted-foreground));
+    font-size: 10px;
+    border: 1px dashed hsl(var(--border));
+    border-radius: 5px;
   }
 </style>

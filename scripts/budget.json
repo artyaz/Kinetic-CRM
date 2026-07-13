@@ -1,10 +1,10 @@
 {
-  "shellGzBudget": 8192,
-  "vendorGzBudget": 16384,
+  "shellGzBudget": 20480,
+  "vendorGzBudget": 24576,
   "routeGzBudget": 14336,
   "totalGzBudget": 102400,
   "notes": [
-    "Shell budget: app shell (Sidebar, Topbar, router, App.svelte, design tokens).",
+    "Shell budget: app shell (AppShell, Sidebar, Topbar, Button, Badge, Avatar, router, tokens, Tailwind base).",
     "Vendor budget: shared vendor chunks (svelte runtime + convex client). Cached forever, loaded once.",
     "Route budget: max gzipped size of any single route chunk — the strict 14KB/route rule.",
     "Total budget: sum of all chunks loaded on first paint.",
