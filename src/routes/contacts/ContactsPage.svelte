@@ -1,18 +1,14 @@
 <script lang="ts">
   /**
-   * ContactsPage — list view using the island layout.
-   * Left: filterable contact list (Card with rows)
-   * This page renders IN the content panel of AppShell.
-   *
-   * Source: research/twenty-01-contacts.md, research/09-crm-ux-patterns.md
+   * ContactsPage — slim list view. Lucide icons, hairline borders.
    */
   import Link from '$lib/components/layout/Link.svelte';
   import { Avatar } from '$lib/components/ui/avatar';
-  import { Badge } from '$lib/components/ui/badge';
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
   import { ScrollArea } from '$lib/components/ui/scroll-area';
   import { Separator } from '$lib/components/ui/separator';
+  import { Search, Plus, Upload, MoreHorizontal } from '@lucide/svelte';
   import {
     contacts,
     getCompany,
@@ -33,127 +29,79 @@
   });
 </script>
 
-<div class="contacts-page">
-  <!-- Header -->
-  <header class="page-header">
+<div class="page">
+  <header class="header">
     <div class="header-left">
-      <h1 class="page-title">Contacts</h1>
-      <Badge variant="secondary">{contacts.length}</Badge>
+      <h1 class="title">Contacts</h1>
+      <span class="count">{contacts.length}</span>
     </div>
-    <div class="header-actions">
+    <div class="actions">
       <Button variant="outline" size="sm">
-        <svg
-          viewBox="0 0 24 24"
-          width="14"
-          height="14"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <path
-            d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"
-          />
-        </svg>
+        <Upload size={13} strokeWidth={1.75} />
         Import
       </Button>
       <Button variant="default" size="sm">
-        <svg
-          viewBox="0 0 24 24"
-          width="14"
-          height="14"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-        New contact
+        <Plus size={13} strokeWidth={2} />
+        New
       </Button>
     </div>
   </header>
 
-  <!-- Toolbar: search + filters -->
   <div class="toolbar">
-    <div class="search-box">
-      <svg
-        viewBox="0 0 24 24"
-        width="14"
-        height="14"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-        class="search-icon"
-      >
-        <circle cx="11" cy="11" r="8" />
-        <path d="m21 21-4.35-4.35" />
-      </svg>
+    <div class="search-wrap">
+      <Search size={13} strokeWidth={1.75} class="search-icon" />
       <Input
         type="search"
         placeholder="Search contacts…"
         value={search}
         oninput={(e) => (search = (e.target as HTMLInputElement).value)}
-        aria-label="Search contacts"
         class="search-input"
       />
     </div>
-    <div class="filter-pills">
-      <Badge variant="outline" class="filter-pill">All</Badge>
-      <Badge variant="outline" class="filter-pill">My contacts</Badge>
-      <Badge variant="outline" class="filter-pill">Recent</Badge>
-    </div>
+    <Button variant="ghost" size="sm" class="filter-btn">
+      <MoreHorizontal size={14} strokeWidth={1.75} />
+    </Button>
   </div>
 
   <Separator />
 
-  <!-- List -->
-  <ScrollArea class="list-scroll">
-    <div class="contact-list">
+  <ScrollArea class="list-area">
+    <div class="list">
+      <div class="list-header">
+        <div class="col-name">Name</div>
+        <div class="col-title">Title</div>
+        <div class="col-company">Company</div>
+        <div class="col-email">Email</div>
+        <div class="col-activity">Last activity</div>
+      </div>
       {#each filtered as contact (contact._id)}
         {@const company = contact.companyId
           ? getCompany(contact.companyId)
           : undefined}
         <Link
           href={`/contacts/${contact._id}`}
-          class="contact-row"
+          class="row"
           activeClassName="is-selected"
         >
-          <Avatar name={contact.fullName} size="sm" />
-          <div class="row-main">
-            <div class="row-top">
-              <span class="row-name">{contact.fullName}</span>
-              {#if contact.lastActivityAt}
-                <span class="row-time"
-                  >{formatRelativeTime(contact.lastActivityAt)}</span
-                >
-              {/if}
-            </div>
-            <div class="row-bottom">
-              {#if contact.title}
-                <span class="row-title">{contact.title}</span>
-              {/if}
-              {#if company}
-                <span class="row-dot">·</span>
-                <span class="row-company">{company.name}</span>
-              {/if}
-            </div>
+          <div class="col-name cell">
+            <Avatar name={contact.fullName} size="sm" />
+            <span class="name-text">{contact.fullName}</span>
+          </div>
+          <div class="col-title cell muted">{contact.title ?? '—'}</div>
+          <div class="col-company cell">{company?.name ?? '—'}</div>
+          <div class="col-email cell">{contact.email ?? '—'}</div>
+          <div class="col-activity cell muted">
+            {contact.lastActivityAt
+              ? formatRelativeTime(contact.lastActivityAt)
+              : '—'}
           </div>
         </Link>
       {/each}
-
       {#if filtered.length === 0}
-        <div class="empty-state">
-          <p class="empty-title">{search ? 'No matches' : 'No contacts yet'}</p>
+        <div class="empty">
+          <p class="empty-title">{search ? 'No matches' : 'No contacts'}</p>
           <p class="empty-desc">
-            {search
-              ? 'Try a different search term.'
-              : 'Add your first contact to get started.'}
+            {search ? 'Try a different search.' : 'Add your first contact.'}
           </p>
         </div>
       {/if}
@@ -162,176 +110,150 @@
 </div>
 
 <style>
-  .contacts-page {
+  .page {
     display: flex;
     flex-direction: column;
     height: 100%;
     overflow: hidden;
   }
 
-  .page-header {
+  .header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 16px 20px 12px;
-    flex-shrink: 0;
+    padding: 12px 16px 8px;
   }
 
   .header-left {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
   }
 
-  .page-title {
-    font-size: 18px;
+  .title {
+    font-size: 15px;
     font-weight: 600;
-    color: hsl(var(--foreground));
     margin: 0;
   }
 
-  .header-actions {
+  .count {
+    font-size: 12px;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .actions {
     display: flex;
-    gap: 6px;
+    gap: 4px;
   }
 
   .toolbar {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 0 20px 12px;
-    flex-shrink: 0;
+    gap: 6px;
+    padding: 0 16px 8px;
   }
 
-  .search-box {
+  .search-wrap {
     position: relative;
     display: flex;
     align-items: center;
     flex: 1;
-    max-width: 320px;
+    max-width: 280px;
   }
 
-  .search-icon {
+  :global(.search-icon) {
     position: absolute;
-    left: 10px;
+    left: 8px;
     color: hsl(var(--muted-foreground));
     pointer-events: none;
     z-index: 1;
   }
 
   :global(.search-input) {
-    padding-left: 32px;
-    height: 30px;
+    padding-left: 28px;
+    height: 28px;
+    width: 100%;
   }
 
-  .filter-pills {
-    display: flex;
-    gap: 4px;
-  }
-
-  :global(.filter-pill) {
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .list-scroll {
+  .list-area {
     flex: 1;
     min-height: 0;
   }
 
-  .contact-list {
-    padding: 4px 8px 8px;
+  .list {
+    padding: 0 8px 8px;
   }
 
-  :global(.contact-row) {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: 8px;
+  .list-header {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr 1.5fr 0.8fr;
+    gap: 8px;
+    padding: 6px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: hsl(var(--muted-foreground));
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid hsl(var(--border));
+    margin-bottom: 2px;
+  }
+
+  :global(.row) {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr 1.5fr 0.8fr;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: 5px;
     text-decoration: none;
     color: inherit;
-    transition: background-color 90ms cubic-bezier(0.2, 0, 0, 1);
+    transition: background-color 90ms;
     cursor: pointer;
+    align-items: center;
   }
 
-  :global(.contact-row:hover) {
+  :global(.row:hover) {
     background: hsl(var(--secondary));
   }
 
-  :global(.contact-row.is-selected) {
+  :global(.row.is-selected) {
     background: hsl(var(--accent));
   }
 
-  .row-main {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
+  .cell {
+    font-size: 12px;
+    color: hsl(var(--foreground));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .row-top {
+  .col-name.cell {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 8px;
   }
 
-  .row-name {
-    font-size: 13px;
-    font-weight: 600;
-    color: hsl(var(--foreground));
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .name-text {
+    font-weight: 500;
   }
 
-  .row-time {
-    font-size: 11px;
+  .muted {
     color: hsl(var(--muted-foreground));
-    flex-shrink: 0;
   }
 
-  .row-bottom {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 12px;
-    color: hsl(var(--muted-foreground));
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .row-title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .row-dot {
-    opacity: 0.5;
-  }
-
-  .row-company {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .empty-state {
-    padding: 48px 20px;
+  .empty {
+    padding: 40px 20px;
     text-align: center;
   }
 
   .empty-title {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
-    color: hsl(var(--foreground));
-    margin: 0 0 4px;
+    margin: 0 0 2px;
   }
 
   .empty-desc {
-    font-size: 13px;
+    font-size: 12px;
     color: hsl(var(--muted-foreground));
     margin: 0;
   }
