@@ -16,6 +16,7 @@
     BarChart3,
     Settings,
     ChevronsLeft,
+    Sparkles,
   } from '@lucide/svelte';
 
   interface Props {
@@ -34,6 +35,7 @@
 
   const navItems: NavItem[] = [
     { label: 'Dashboard', href: '/', icon: LayoutDashboard },
+    { label: 'AI Assistant', href: '/assistant', icon: Sparkles },
     { label: 'Contacts', href: '/contacts', icon: Users },
     { label: 'Companies', href: '/companies', icon: Building2 },
     { label: 'Deals', href: '/deals', icon: Target, badge: 8 },

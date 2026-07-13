@@ -3,7 +3,7 @@
   import type { HTMLAttributes } from 'svelte/elements';
 
   export type AvatarProps = HTMLAttributes<HTMLSpanElement> & {
-    src?: string;
+    src?: string | undefined;
     name: string;
     size?: 'xs' | 'sm' | 'md' | 'lg';
     children?: Snippet;

@@ -27,11 +27,16 @@
   import AppShell from '$lib/components/layout/AppShell.svelte';
   import Sidebar from '$lib/components/layout/Sidebar.svelte';
   import Topbar from '$lib/components/layout/Topbar.svelte';
+  import { Toaster } from '$lib/components/ui/sonner';
 
   const routes: RouteDef[] = [
     {
       pattern: '/',
       loader: () => import('$routes/dashboard/DashboardPage.svelte'),
+    },
+    {
+      pattern: '/assistant',
+      loader: () => import('$routes/assistant/AssistantPage.svelte'),
     },
     {
       pattern: '/contacts',
@@ -206,6 +211,8 @@
   {@const Cmd = CommandPalette}
   <Cmd bind:open={commandOpen} onclose={() => (commandOpen = false)} />
 {/if}
+
+<Toaster />
 
 <style>
   .route-skeleton {
